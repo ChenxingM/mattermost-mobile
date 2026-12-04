@@ -4,9 +4,9 @@
 import {PortalHost} from '@gorhom/portal';
 import {Stack, Redirect} from 'expo-router';
 import {useId, useMemo} from 'react';
-import {View} from 'react-native';
 
 import GlobalClassificationBannerContainer, {GLOBAL_BANNER_PORTAL_HOST} from '@components/global_classification_banner';
+import HorizontalSafeArea from '@components/horizontal_safe_area';
 import {useTheme} from '@context/theme';
 import {withServerDatabase} from '@database/components';
 import {useHasCredentials} from '@hooks/use_has_credentials';
@@ -15,10 +15,13 @@ import {typography} from '@utils/typography';
 
 import type {NativeStackNavigationOptions} from '@react-navigation/native-stack';
 
+// Breathing room for the headers on screens that have no top safe area (iPhone Duo)
+const MIN_TOP_INSET = 10;
+
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     safeAreaView: {
         flex: 1,
-        backgroundColor: theme.centerChannelBg,
+        backgroundColor: theme.sidebarBg,
     },
     card: {
         backgroundColor: theme.centerChannelBg,
@@ -57,14 +60,17 @@ function AuthenticatedLayout() {
     }
 
     return (
-        <View style={styles.safeAreaView}>
+        <HorizontalSafeArea
+            minTopInset={MIN_TOP_INSET}
+            style={styles.safeAreaView}
+        >
             <GlobalClassificationBannerContainer hostName={bannerHostName}>
                 <Stack screenOptions={stackScreenOptions}>
                     <Stack.Screen name='(home)'/>
                 </Stack>
             </GlobalClassificationBannerContainer>
             <PortalHost name={bannerHostName}/>
-        </View>
+        </HorizontalSafeArea>
     );
 }
 

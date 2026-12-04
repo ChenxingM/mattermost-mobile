@@ -22,6 +22,7 @@ import {markChannelAsViewed} from '@actions/local/channel';
 import {enqueueAuditEvent} from '@actions/local/ephemeral_mode/audit_queue';
 import {updateThread} from '@actions/local/thread';
 import {backgroundNotification, openNotification} from '@actions/remote/notifications';
+import LocalConfig from '@assets/config.json';
 import {isCallsStartedMessage} from '@calls/utils';
 import {Device, Events, PushNotification, Screens} from '@constants';
 import {EphemeralModeAuditEventKind} from '@constants/ephemeral_mode';
@@ -82,6 +83,11 @@ class PushNotificationsSingleton {
     }
 
     async registerIfNeeded() {
+        if (LocalConfig.DisablePushNotifications) {
+            logDebug('PushNotifications: registration disabled by config');
+            return;
+        }
+
         const isRegistered = await Notifications.isRegisteredForRemoteNotifications();
         if (!isRegistered) {
             await requestNotifications(['alert', 'sound', 'badge']);

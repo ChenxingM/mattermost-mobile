@@ -18,6 +18,7 @@ defineMessages({
 });
 
 import {storeVoIPDeviceToken} from '@actions/app/global';
+import LocalConfig from '@assets/config.json';
 import {applyNativeCallMute, dismissIncomingCall, hasMicrophonePermission, joinCall, leaveCall, unmuteMyself} from '@calls/actions';
 import {hasBluetoothPermission} from '@calls/actions/permissions';
 import {
@@ -66,7 +67,7 @@ class CallsNativeSingleton {
 
     private onVoIPTokenUpdated = async (event: VoIPTokenUpdated) => {
         const {token} = event;
-        if (!token) {
+        if (!token || LocalConfig.DisablePushNotifications) {
             // Token invalidation: clear the stored value so the next
             // setExtraSessionProps call doesn't attach a stale token.
             await storeVoIPDeviceToken('');

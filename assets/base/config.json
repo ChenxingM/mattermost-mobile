@@ -31,5 +31,7 @@
     "CustomRequestHeaders": {},
     "CollectNetworkMetrics": false,
     "EnablePostListPerformance": false,
-    "EnableObservableProfiling": false
+    "EnableObservableProfiling": false,
+
+    "DisablePushNotifications": true
 }

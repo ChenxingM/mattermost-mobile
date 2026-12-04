@@ -9,7 +9,7 @@ import {Preferences} from '@constants';
 import useDidUpdate from '@hooks/did_update';
 import {queryThemePreferences} from '@queries/servers/preference';
 import {observeCurrentTeamId} from '@queries/servers/system';
-import {setThemeDefaults, updateThemeIfNeeded} from '@utils/theme';
+import {getKeyboardAppearanceFromTheme, setThemeDefaults, updateThemeIfNeeded} from '@utils/theme';
 
 import type {PreferenceModel} from '@database/models/server';
 import type Database from '@nozbe/watermelondb/Database';
@@ -90,6 +90,15 @@ const ThemeProvider = ({currentTeamId, children, themes}: Props) => {
     useEffect(() => {
         updateThemeIfNeeded(theme);
     }, [theme]);
+
+    // Native components (alerts, keyboards, navigation bar buttons) take their
+    // light or dark look from the system appearance, so make it follow an
+    // explicitly chosen theme. Without a theme preference the app theme follows
+    // the system, so the override is cleared.
+    const hasThemePreference = Boolean(currentTeamId) && themes.some((t) => t.value);
+    useEffect(() => {
+        Appearance.setColorScheme(hasThemePreference ? getKeyboardAppearanceFromTheme(theme) : 'unspecified');
+    }, [hasThemePreference, theme]);
 
     useDidUpdate(() => {
         clearThemeCache();

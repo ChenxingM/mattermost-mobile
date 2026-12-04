@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {DeviceEventEmitter, type LayoutChangeEvent, StyleSheet} from 'react-native';
+import {DeviceEventEmitter, type LayoutChangeEvent, Platform, StyleSheet} from 'react-native';
 import {type Edge, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {storeLastViewedChannelIdAndServer, removeLastViewedChannelIdAndServer} from '@actions/app/global';
@@ -91,6 +91,15 @@ const Channel = ({
     }, [isTablet]);
 
     useAndroidHardwareBackHandler(Screens.CHANNEL, navigateBack);
+
+    // Unfolding a foldable iPhone switches to the tablet layout, where the channel
+    // has its own pane next to the list, so a channel pushed while folded goes away
+    const isPushedOnFoldable = Platform.OS === 'ios' && !Platform.isPad && !isTabletView;
+    useEffect(() => {
+        if (isPushedOnFoldable && isTablet && currentScreen === Screens.CHANNEL) {
+            navigateBack();
+        }
+    }, [isPushedOnFoldable, isTablet, currentScreen]);
 
     useEffect(() => {
         const listener = DeviceEventEmitter.addListener(Events.POST_DELETED_FOR_CHANNEL, ({serverUrl: url, channelId: id}) => {

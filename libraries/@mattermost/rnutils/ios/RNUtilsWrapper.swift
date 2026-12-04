@@ -31,6 +31,19 @@ import React
         return (window.screen.bounds.size, window.bounds.size)
     }
     
+    // iPad always gets the tablet layout (unchanged). An iPhone gets it only while
+    // its window is regular in both size classes, which is the unfolded inner
+    // screen of a foldable; a Max iPhone in landscape is regular x compact and
+    // keeps the phone layout. Must be called on the main thread.
+    func usesTabletLayout() -> Bool {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return true
+        }
+        guard let w = UIApplication.shared.delegate?.window, let window = w else { return false }
+        let traits = window.traitCollection
+        return traits.horizontalSizeClass == .regular && traits.verticalSizeClass == .regular
+    }
+
     func isRunningInFullScreen() -> Bool {
         guard let w = UIApplication.shared.delegate?.window, let window = w else { return false }
         let screenWidth = window.screen.bounds.size.width
@@ -55,8 +68,8 @@ import React
             var width: CGFloat = 0
             var height: CGFloat = 0
 
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                // On iPad, use window bounds for Split View/Stage Manager
+            if usesTabletLayout() {
+                // On iPad (and an unfolded iPhone), use window bounds for Split View/Stage Manager
                 width = bounds.width
                 height = bounds.height
             } else {
@@ -98,12 +111,11 @@ import React
     }
     
     @objc func isSplitView(screen: CGSize, bounds: CGSize) {
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            delegate?.sendEvent(name: "SplitViewChanged", result: [
-                "isSplit": !isRunningInFullScreen(screen: screen, bounds: bounds),
-                "isTablet": UIDevice.current.userInterfaceIdiom == .pad,
-            ])
-        }
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        delegate?.sendEvent(name: "SplitViewChanged", result: [
+            "isSplit": isPad && !isRunningInFullScreen(screen: screen, bounds: bounds),
+            "isTablet": usesTabletLayout(),
+        ])
     }
     
     @objc public func getAppGroupId() -> String {
@@ -252,15 +264,18 @@ import React
         let queue = DispatchQueue.main
             let group = DispatchGroup()
             var shouldBeConsideredFullScreen = true
+            var isTablet = false
             group.enter()
             queue.async(group: group) { [weak self] in
-              shouldBeConsideredFullScreen = self?.isRunningInFullScreen() ?? true
+              // Split View only exists on iPad
+              shouldBeConsideredFullScreen = UIDevice.current.userInterfaceIdiom != .pad || (self?.isRunningInFullScreen() ?? true)
+              isTablet = self?.usesTabletLayout() ?? false
               group.leave()
             }
             group.wait()
             return [
               "isSplit": !shouldBeConsideredFullScreen,
-              "isTablet": UIDevice.current.userInterfaceIdiom == .pad,
+              "isTablet": isTablet,
             ]
     }
     

@@ -1,85 +1,65 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Tabs} from 'expo-router';
-import React from 'react';
+import {NativeTabs} from 'expo-router/unstable-native-tabs';
+import React, {useMemo} from 'react';
 
 import {Screens} from '@constants';
 import {useTheme} from '@context/theme';
-import TabBar from '@screens/home/tab_bar';
-import {makeStyleSheetFromTheme} from '@utils/theme';
-
-const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
-    card: {
-        backgroundColor: theme.centerChannelBg,
-    },
-}));
 
 export default function TabLayout() {
     const theme = useTheme();
-    const styles = getStyleSheet(theme);
+    const contentStyle = useMemo(() => ({backgroundColor: theme.centerChannelBg}), [theme.centerChannelBg]);
 
     return (
-        <Tabs
-            screenOptions={{
-                headerShown: false,
-                lazy: true,
-                sceneStyle: styles.card,
-            }}
+        <NativeTabs
             backBehavior='none'
-            tabBar={(props) => (
-                <TabBar
-                    {...props}
-                    theme={theme}
-                />
-            )}
+            tintColor={theme.buttonBg}
         >
-            <Tabs.Screen
+            <NativeTabs.Trigger
+                name='index'
+                hidden={true}
+            />
+            <NativeTabs.Trigger
                 name={Screens.CHANNEL_LIST}
-                options={{
-                    title: 'Home',
-                    href: '/(authenticated)/(home)',
-                    tabBarButtonTestID: 'tab_bar.home.tab',
-                    freezeOnBlur: false,
-                    animation: 'none',
-                }}
-            />
-            <Tabs.Screen
+                contentStyle={contentStyle}
+                unstable_nativeProps={{tabBarItemTestID: 'tab_bar.home.tab'}}
+            >
+                <NativeTabs.Trigger.Icon sf={{default: 'house', selected: 'house.fill'}}/>
+                <NativeTabs.Trigger.Label>{'Home'}</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
+            <NativeTabs.Trigger
                 name={Screens.SEARCH}
-                options={{
-                    title: 'Search',
-                    href: null,
-                    tabBarButtonTestID: 'tab_bar.search.tab',
-                    freezeOnBlur: true,
-                }}
-            />
-            <Tabs.Screen
+                contentStyle={contentStyle}
+                unstable_nativeProps={{tabBarItemTestID: 'tab_bar.search.tab'}}
+            >
+                <NativeTabs.Trigger.Icon sf='magnifyingglass'/>
+                <NativeTabs.Trigger.Label>{'Search'}</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
+            <NativeTabs.Trigger
                 name={Screens.MENTIONS}
-                options={{
-                    title: 'Mentions',
-                    href: null,
-                    tabBarButtonTestID: 'tab_bar.mentions.tab',
-                    freezeOnBlur: true,
-                }}
-            />
-            <Tabs.Screen
+                contentStyle={contentStyle}
+                unstable_nativeProps={{tabBarItemTestID: 'tab_bar.mentions.tab'}}
+            >
+                <NativeTabs.Trigger.Icon sf='at'/>
+                <NativeTabs.Trigger.Label>{'Mentions'}</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
+            <NativeTabs.Trigger
                 name={Screens.SAVED_MESSAGES}
-                options={{
-                    title: 'Saved',
-                    href: null,
-                    tabBarButtonTestID: 'tab_bar.saved_messages.tab',
-                    freezeOnBlur: true,
-                }}
-            />
-            <Tabs.Screen
+                contentStyle={contentStyle}
+                unstable_nativeProps={{tabBarItemTestID: 'tab_bar.saved_messages.tab'}}
+            >
+                <NativeTabs.Trigger.Icon sf={{default: 'bookmark', selected: 'bookmark.fill'}}/>
+                <NativeTabs.Trigger.Label>{'Saved'}</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
+            <NativeTabs.Trigger
                 name={Screens.ACCOUNT}
-                options={{
-                    title: 'Account',
-                    href: null,
-                    tabBarButtonTestID: 'tab_bar.account.tab',
-                    freezeOnBlur: true,
-                }}
-            />
-        </Tabs>
+                contentStyle={contentStyle}
+                unstable_nativeProps={{tabBarItemTestID: 'tab_bar.account.tab'}}
+            >
+                <NativeTabs.Trigger.Icon sf={{default: 'person.crop.circle', selected: 'person.crop.circle.fill'}}/>
+                <NativeTabs.Trigger.Label>{'Account'}</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
+        </NativeTabs>
     );
 }

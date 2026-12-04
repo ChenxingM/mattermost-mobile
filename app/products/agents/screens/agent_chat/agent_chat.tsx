@@ -3,7 +3,7 @@
 
 import {PortalHost} from '@gorhom/portal';
 import {useIsFocused} from '@react-navigation/native';
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {type LayoutChangeEvent, StyleSheet} from 'react-native';
 import {SafeAreaView, useSafeAreaInsets, type Edge} from 'react-native-safe-area-context';
@@ -30,6 +30,7 @@ import {useIsTablet} from '@hooks/device';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {usePreventDoubleTap} from '@hooks/utils';
 import {TITLE_HEIGHT} from '@screens/bottom_sheet/content';
+import {TabBarRailContext} from '@screens/home/tab_bar';
 import {bottomSheet, dismissBottomSheet, navigateBack} from '@screens/navigation';
 import {getFullErrorMessage} from '@utils/errors';
 import {bottomSheetSnapPoint} from '@utils/helpers';
@@ -81,15 +82,16 @@ const AgentChat = ({bots, selectedAgentId}: Props) => {
     // selectedPostId on the RHS.
     const [rootId, setRootId] = useState<string | null>(null);
 
-    const tabBarHeight = isTablet ? BOTTOM_TAB_HEIGHT : 0;
+    const tabBarOnSide = useContext(TabBarRailContext);
+    const tabBarHeight = isTablet && !tabBarOnSide ? BOTTOM_TAB_HEIGHT : 0;
     const marginTop = defaultHeight + (isTablet ? 0 : -insets.top);
 
     const safeAreaViewEdges: Edge[] = useMemo(() => {
-        if (isTablet) {
+        if (isTablet && !tabBarOnSide) {
             return ['left', 'right'];
         }
         return ['left', 'right', 'bottom'];
-    }, [isTablet]);
+    }, [isTablet, tabBarOnSide]);
 
     // Auto-resolve the selected bot (saved pref -> default -> first) without persisting.
     useEffect(() => {

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useContext, useEffect, useMemo, useState} from 'react';
 import {DeviceEventEmitter, type LayoutChangeEvent, Platform, StyleSheet} from 'react-native';
 import {type Edge, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -15,6 +15,7 @@ import {useChannelSwitch} from '@hooks/channel_switch';
 import {useIsTablet} from '@hooks/device';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {useTeamSwitch} from '@hooks/team_switch';
+import {TabBarRailContext} from '@screens/home/tab_bar';
 import {navigateBack} from '@screens/navigation';
 import EphemeralStore from '@store/ephemeral_store';
 import {useCurrentScreen} from '@store/navigation_store';
@@ -83,12 +84,14 @@ const Channel = ({
         return currentScreen === Screens.CHANNEL;
     }, [currentScreen, isTablet]);
 
+    // In the tablet layout the tab bar is below the channel, unless it is on the side
+    const tabBarOnSide = useContext(TabBarRailContext);
     const safeAreaViewEdges: Edge[] = useMemo(() => {
-        if (isTablet) {
+        if (isTablet && !tabBarOnSide) {
             return ['left', 'right'];
         }
         return ['left', 'right', 'bottom'];
-    }, [isTablet]);
+    }, [isTablet, tabBarOnSide]);
 
     useAndroidHardwareBackHandler(Screens.CHANNEL, navigateBack);
 

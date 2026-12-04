@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo} from 'react';
-import {Platform, View, type StyleProp, type ViewStyle} from 'react-native';
+import {Platform, StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
 import {SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets, type Metrics} from 'react-native-safe-area-context';
 
 type Props = {
@@ -16,6 +16,15 @@ type Props = {
     minTopInset?: number;
     style?: StyleProp<ViewStyle>;
 };
+
+const styles = StyleSheet.create({
+
+    // Content that hides itself above the screen must not show in the padding
+    content: {
+        flex: 1,
+        overflow: 'hidden',
+    },
+});
 
 const HorizontalInsets = ({children, minTopInset = 0, style}: Omit<Props, 'local'>) => {
     const insets = useSafeAreaInsets();
@@ -36,7 +45,10 @@ const HorizontalInsets = ({children, minTopInset = 0, style}: Omit<Props, 'local
 
     return (
         <View style={containerStyle}>
-            <SafeAreaProvider initialMetrics={initialMetrics}>
+            <SafeAreaProvider
+                initialMetrics={initialMetrics}
+                style={styles.content}
+            >
                 {children}
             </SafeAreaProvider>
         </View>

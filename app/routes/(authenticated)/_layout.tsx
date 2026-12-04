@@ -4,12 +4,14 @@
 import {PortalHost} from '@gorhom/portal';
 import {Stack, Redirect} from 'expo-router';
 import {useId, useMemo} from 'react';
+import {StyleSheet, View} from 'react-native';
 
 import GlobalClassificationBannerContainer, {GLOBAL_BANNER_PORTAL_HOST} from '@components/global_classification_banner';
 import HorizontalSafeArea from '@components/horizontal_safe_area';
 import {useTheme} from '@context/theme';
 import {withServerDatabase} from '@database/components';
 import {useHasCredentials} from '@hooks/use_has_credentials';
+import TabRail, {TabBarRailContext, useTabBarRail} from '@screens/home/tab_bar/rail';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
@@ -28,8 +30,13 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     },
 }));
 
+const layoutStyles = StyleSheet.create({
+    flex: {flex: 1},
+});
+
 function AuthenticatedLayout() {
     const hasCredentials = useHasCredentials();
+    const isRail = useTabBarRail();
     const theme = useTheme();
     const styles = getStyleSheet(theme);
 
@@ -60,17 +67,22 @@ function AuthenticatedLayout() {
     }
 
     return (
-        <HorizontalSafeArea
-            minTopInset={MIN_TOP_INSET}
-            style={styles.safeAreaView}
-        >
-            <GlobalClassificationBannerContainer hostName={bannerHostName}>
-                <Stack screenOptions={stackScreenOptions}>
-                    <Stack.Screen name='(home)'/>
-                </Stack>
-            </GlobalClassificationBannerContainer>
-            <PortalHost name={bannerHostName}/>
-        </HorizontalSafeArea>
+        <TabBarRailContext.Provider value={isRail}>
+            <View style={layoutStyles.flex}>
+                <HorizontalSafeArea
+                    minTopInset={MIN_TOP_INSET}
+                    style={styles.safeAreaView}
+                >
+                    <GlobalClassificationBannerContainer hostName={bannerHostName}>
+                        <Stack screenOptions={stackScreenOptions}>
+                            <Stack.Screen name='(home)'/>
+                        </Stack>
+                    </GlobalClassificationBannerContainer>
+                    <PortalHost name={bannerHostName}/>
+                </HorizontalSafeArea>
+                {isRail && <TabRail/>}
+            </View>
+        </TabBarRailContext.Provider>
     );
 }
 

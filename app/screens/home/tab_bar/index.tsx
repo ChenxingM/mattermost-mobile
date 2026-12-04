@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useContext, useEffect, useMemo, useState} from 'react';
 import {DeviceEventEmitter, View, TouchableOpacity} from 'react-native';
 import Animated, {useAnimatedStyle, withTiming} from 'react-native-reanimated';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import Account from './account';
 import Home from './home';
 import Mentions from './mentions';
+import {TabBarRailContext} from './rail';
 import SavedMessages from './saved_messages';
 import Search from './search';
 
@@ -70,6 +71,7 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
     const tabWidth = width / tabs.length;
     const style = getStyleSheet(theme);
     const safeareaInsets = useSafeAreaInsets();
+    const isRail = useContext(TabBarRailContext);
 
     useEffect(() => {
         const event = DeviceEventEmitter.addListener(Events.TAB_BAR_VISIBLE, (show) => {
@@ -128,6 +130,12 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
             transform: [{translateY: height}],
         };
     }, [visible, safeareaInsets.bottom]);
+
+    // The tabs are drawn by the rail next to the status items, this only keeps
+    // listening to the navigation events
+    if (isRail) {
+        return null;
+    }
 
     return (
         <SafeAreaView edges={['bottom']}>
@@ -203,4 +211,5 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
     );
 }
 
+export {TabBarRailContext};
 export default TabBar;

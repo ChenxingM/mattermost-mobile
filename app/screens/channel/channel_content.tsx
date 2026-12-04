@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {PortalHost} from '@gorhom/portal';
-import React from 'react';
+import React, {useContext} from 'react';
 import {StyleSheet} from 'react-native';
 
 import {KeyboardAwarePostDraftContainer} from '@components/keyboard_aware_post_draft_container';
@@ -12,6 +12,7 @@ import {Screens} from '@constants';
 import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 import {KeyboardStateProvider} from '@context/keyboard_state';
 import {useIsTablet} from '@hooks/device';
+import {TabBarRailContext} from '@screens/home/tab_bar';
 
 import ChannelPostList from './channel_post_list';
 
@@ -44,7 +45,8 @@ const ChannelContent = ({
     enabled = true,
 }: ChannelContentProps) => {
     const isTablet = useIsTablet();
-    const tabBarHeight = isTablet ? BOTTOM_TAB_HEIGHT : 0;
+    const tabBarOnSide = useContext(TabBarRailContext);
+    const tabBarHeight = isTablet && !tabBarOnSide ? BOTTOM_TAB_HEIGHT : 0;
 
     return (
         <KeyboardStateProvider

@@ -20,6 +20,8 @@ import {logError} from '@utils/log';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
+import type {CompassIconName} from '@components/compass_icon';
+
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     title: {
         color: theme.centerChannelColor,
@@ -27,6 +29,13 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         marginBottom: 8,
     },
 }));
+
+type AttachmentAction = {
+    icon: CompassIconName;
+    onPress: () => void;
+    testID: string;
+    text: string;
+};
 
 type Props = {
     onUploadFiles: (files: ExtractedFileInfo[]) => void;
@@ -38,18 +47,17 @@ type Props = {
     testID?: string;
 }
 
-const AttachmentOptions: React.FC<Props> = ({
+// The ways to attach something to a post, for the panel below and for the
+// places that offer them in a menu of the system
+export const useAttachmentActions = ({
     onUploadFiles,
     maxFileCount,
     fileCount = 0,
     maxFilesReached = false,
     canUploadFiles = true,
     showAttachLogs = false,
-    testID,
-}) => {
-    const theme = useTheme();
+}: Omit<Props, 'testID'>): AttachmentAction[] => {
     const intl = useIntl();
-    const styles = getStyleSheet(theme);
     const attachingLogsRef = useRef(false);
 
     const picker = useMemo(() => new PickerUtil(intl, onUploadFiles), [intl, onUploadFiles]);
@@ -174,6 +182,49 @@ const AttachmentOptions: React.FC<Props> = ({
         }
     };
 
+    const actions: AttachmentAction[] = [
+        {
+            icon: 'image-outline',
+            onPress: onChooseFromPhotoLibrary,
+            testID: 'file_attachment.photo_library',
+            text: intl.formatMessage({id: 'mobile.file_upload.library', defaultMessage: 'Choose from photo library'}),
+        },
+        {
+            icon: 'camera-outline',
+            onPress: onTakePhoto,
+            testID: 'file_attachment.take_photo',
+            text: intl.formatMessage({id: 'mobile.file_upload.camera_photo', defaultMessage: 'Take a photo'}),
+        },
+        {
+            icon: 'video-outline',
+            onPress: onTakeVideo,
+            testID: 'file_attachment.take_video',
+            text: intl.formatMessage({id: 'mobile.file_upload.camera_video', defaultMessage: 'Take a video'}),
+        },
+        {
+            icon: 'paperclip',
+            onPress: onAttachFile,
+            testID: 'file_attachment.attach_file',
+            text: intl.formatMessage({id: 'mobile.file_upload.browse', defaultMessage: 'Attach a file'}),
+        },
+    ];
+    if (showAttachLogs) {
+        actions.push({
+            icon: 'file-text-outline',
+            onPress: onAttachLogs,
+            testID: 'file_attachment.attach_logs',
+            text: intl.formatMessage({id: 'mobile.file_upload.attach_logs', defaultMessage: 'Attach app logs'}),
+        });
+    }
+
+    return actions;
+};
+
+const AttachmentOptions: React.FC<Props> = ({testID, ...props}) => {
+    const theme = useTheme();
+    const styles = getStyleSheet(theme);
+    const actions = useAttachmentActions(props);
+
     return (
         <View testID={testID}>
             <FormattedText
@@ -181,44 +232,17 @@ const AttachmentOptions: React.FC<Props> = ({
                 defaultMessage='Files and media'
                 style={styles.title}
             />
-            <SlideUpPanelItem
-                leftIcon='image-outline'
-                onPress={onChooseFromPhotoLibrary}
-                testID='file_attachment.photo_library'
-                text={intl.formatMessage({id: 'mobile.file_upload.library', defaultMessage: 'Choose from photo library'})}
-            />
-            <SlideUpPanelItem
-                leftIcon='camera-outline'
-                onPress={onTakePhoto}
-                testID='file_attachment.take_photo'
-                text={intl.formatMessage({id: 'mobile.file_upload.camera_photo', defaultMessage: 'Take a photo'})}
-            />
-            <SlideUpPanelItem
-                leftIcon='video-outline'
-                onPress={onTakeVideo}
-                testID='file_attachment.take_video'
-                text={intl.formatMessage({id: 'mobile.file_upload.camera_video', defaultMessage: 'Take a video'})}
-            />
-            <SlideUpPanelItem
-                leftIcon='paperclip'
-                onPress={onAttachFile}
-                testID='file_attachment.attach_file'
-                text={intl.formatMessage({id: 'mobile.file_upload.browse', defaultMessage: 'Attach a file'})}
-            />
-            {showAttachLogs && (
+            {actions.map((action) => (
                 <SlideUpPanelItem
-                    leftIcon='file-text-outline'
-                    onPress={onAttachLogs}
-                    testID='file_attachment.attach_logs'
-                    text={intl.formatMessage({
-                        id: 'mobile.file_upload.attach_logs',
-                        defaultMessage: 'Attach app logs',
-                    })}
+                    key={action.testID}
+                    leftIcon={action.icon}
+                    onPress={action.onPress}
+                    testID={action.testID}
+                    text={action.text}
                 />
-            )}
+            ))}
         </View>
     );
 };
 
 export default AttachmentOptions;
-

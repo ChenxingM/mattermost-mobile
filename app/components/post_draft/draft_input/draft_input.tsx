@@ -5,7 +5,7 @@ import {GlassView, isLiquidGlassAvailable} from 'expo-glass-effect';
 import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {type LayoutChangeEvent, Platform, ScrollView, View} from 'react-native';
-import {useAnimatedReaction} from 'react-native-reanimated';
+import Animated, {FadeIn, type LayoutAnimationFunction, useAnimatedReaction, useReducedMotion, withTiming} from 'react-native-reanimated';
 import {type Edge, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {scheduleOnRN} from 'react-native-worklets';
 
@@ -73,6 +73,27 @@ export type Props = {
 const SAFE_AREA_VIEW_EDGES: Edge[] = ['left', 'right'];
 const canUseGlass = isLiquidGlassAvailable();
 const GLASS_RADIUS = 26;
+const GLASS_ANIMATION_MS = 250;
+const AnimatedGlassView = Animated.createAnimatedComponent(GlassView);
+const fadeIn = FadeIn.duration(GLASS_ANIMATION_MS);
+
+// The composer is laid out from its top but sits at the bottom of the screen,
+// in a container that takes its height: it grows and shrinks from its bottom
+// edge, so it starts as far from its new place as its height changes
+const glassTransition: LayoutAnimationFunction = (values) => {
+    'worklet';
+    const config = {duration: GLASS_ANIMATION_MS};
+    return {
+        initialValues: {
+            originY: values.targetOriginY + (values.targetHeight - values.currentHeight),
+            height: values.currentHeight,
+        },
+        animations: {
+            originY: withTiming(values.targetOriginY, config),
+            height: withTiming(values.targetHeight, config),
+        },
+    };
+};
 
 const getStyleSheet = makeStyleSheetFromTheme((theme) => {
     return {
@@ -195,6 +216,7 @@ function DraftInput({
         setHasFocus(isFocused);
         setIsFocused(isFocused);
     }, [setIsFocused]);
+    const reducedMotion = useReducedMotion();
     const isCollapsed = canUseGlass && !hasFocus && !showInputAccessoryView && value.length === 0 && files.length === 0;
 
     const focus = useCallback(() => {
@@ -316,7 +338,10 @@ function DraftInput({
                 rootId={rootId}
             />
             {!isCollapsed &&
-                <View style={canUseGlass ? style.glassActionsContainer : style.actionsContainer}>
+                <Animated.View
+                    entering={canUseGlass && !reducedMotion ? fadeIn : undefined}
+                    style={canUseGlass ? style.glassActionsContainer : style.actionsContainer}
+                >
                     <QuickActions
                         testID={quickActionsTestID}
                         channelId={channelId}
@@ -339,7 +364,7 @@ function DraftInput({
                         showScheduledPostOptions={handleShowScheduledPostOptions}
                         scheduledPostEnabled={scheduledPostsEnabled}
                     />
-                </View>
+                </Animated.View>
             }
         </ScrollView>
     );
@@ -358,12 +383,13 @@ function DraftInput({
                 testID={testID}
             >
                 {canUseGlass ? (
-                    <GlassView
+                    <AnimatedGlassView
                         isInteractive={true}
+                        layout={reducedMotion ? undefined : glassTransition}
                         style={style.glassCard}
                     >
                         {input}
-                    </GlassView>
+                    </AnimatedGlassView>
                 ) : input}
             </SafeAreaView>
         </>

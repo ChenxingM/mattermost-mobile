@@ -3,7 +3,7 @@
 
 import {GlassView} from 'expo-glass-effect';
 import React, {useMemo} from 'react';
-import {Platform, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Platform, Pressable, Text, View} from 'react-native';
 import Animated, {useAnimatedStyle, withTiming, type SharedValue} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -220,6 +220,37 @@ const Header = ({
         };
     }, [isNativeBar, leftComponent, showBackButton, rightButtons, rightComponent]);
 
+    const titleContent = (
+        <>
+            {!hasSearch &&
+            <View style={styles.titleRow}>
+                <Animated.Text
+                    ellipsizeMode='tail'
+                    numberOfLines={1}
+                    style={[styles.title, opacity]}
+                    testID={titleTestID}
+                >
+                    {title}
+                </Animated.Text>
+                {titleCompanion}
+            </View>
+            }
+            {!isLargeTitle && !subtitleComponent && Boolean(subtitle || subtitleCompanion) &&
+            <View style={styles.subtitleContainer}>
+                <Text
+                    ellipsizeMode='tail'
+                    numberOfLines={1}
+                    style={[styles.subtitle, isCapsule && styles.capsuleSubtitle]}
+                    testID='navigation.header.subtitle'
+                >
+                    {subtitle}
+                </Text>
+                {subtitleCompanion}
+            </View>
+            }
+        </>
+    );
+
     return (
         <Animated.View
             pointerEvents='box-none'
@@ -255,46 +286,31 @@ const Header = ({
                 pointerEvents='box-none'
                 style={[styles.titleContainer, additionalTitleStyle]}
             >
-                <TouchableWithFeedback
-                    disabled={!onTitlePress}
-                    onPress={onTitlePress}
-                    type='opacity'
-                >
-                    <View style={[styles.centered, isCapsule && styles.capsule]}>
-                        {isCapsule &&
+                {isCapsule ? (
+
+                    // The glass reacts to the touch itself, and is not drawn in a view that fades
+                    <Pressable
+                        disabled={!onTitlePress}
+                        onPress={onTitlePress}
+                    >
                         <GlassView
                             isInteractive={true}
-                            style={StyleSheet.absoluteFill}
-                        />
-                        }
-                        {!hasSearch &&
-                        <View style={styles.titleRow}>
-                            <Animated.Text
-                                ellipsizeMode='tail'
-                                numberOfLines={1}
-                                style={[styles.title, opacity]}
-                                testID={titleTestID}
-                            >
-                                {title}
-                            </Animated.Text>
-                            {titleCompanion}
+                            style={[styles.centered, styles.capsule]}
+                        >
+                            {titleContent}
+                        </GlassView>
+                    </Pressable>
+                ) : (
+                    <TouchableWithFeedback
+                        disabled={!onTitlePress}
+                        onPress={onTitlePress}
+                        type='opacity'
+                    >
+                        <View style={styles.centered}>
+                            {titleContent}
                         </View>
-                        }
-                        {!isLargeTitle && !subtitleComponent && Boolean(subtitle || subtitleCompanion) &&
-                        <View style={styles.subtitleContainer}>
-                            <Text
-                                ellipsizeMode='tail'
-                                numberOfLines={1}
-                                style={[styles.subtitle, isCapsule && styles.capsuleSubtitle]}
-                                testID='navigation.header.subtitle'
-                            >
-                                {subtitle}
-                            </Text>
-                            {subtitleCompanion}
-                        </View>
-                        }
-                    </View>
-                </TouchableWithFeedback>
+                    </TouchableWithFeedback>
+                )}
                 {/* Outside the title button so screen readers can reach the buttons inside it, but still opens the same screen when tapped. */}
                 {!isLargeTitle && Boolean(subtitleComponent) &&
                 <Pressable

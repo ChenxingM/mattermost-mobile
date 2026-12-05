@@ -4,7 +4,7 @@
 import {GlassView, isLiquidGlassAvailable} from 'expo-glass-effect';
 import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {type LayoutChangeEvent, Platform, ScrollView, StyleSheet, View} from 'react-native';
+import {type LayoutChangeEvent, Platform, ScrollView, View} from 'react-native';
 import {useAnimatedReaction} from 'react-native-reanimated';
 import {type Edge, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {scheduleOnRN} from 'react-native-worklets';
@@ -265,6 +265,85 @@ function DraftInput({
         [layoutHeight, updatePostInputTop, bottom, stateContext.postInputTranslateY],
     );
 
+    const input = (
+        <ScrollView
+            style={style.inputContainer}
+            contentContainerStyle={canUseGlass ? style.glassContentContainer : style.inputContentContainer}
+            keyboardShouldPersistTaps={'always'}
+            scrollEnabled={false}
+            showsVerticalScrollIndicator={false}
+            showsHorizontalScrollIndicator={false}
+            pinchGestureEnabled={false}
+            overScrollMode={'never'}
+            disableScrollViewPanResponder={true}
+        >
+            <Header
+                noMentionsError={noMentionsError}
+                postPriority={postPriority}
+                postBoRConfig={postBoRConfig}
+            />
+            <View style={isCollapsed && style.collapsedRow}>
+                <View style={isCollapsed && style.collapsedInput}>
+                    <PostInput
+                        testID={postInputTestID}
+                        channelId={channelId}
+                        maxMessageLength={maxMessageLength}
+                        rootId={rootId}
+                        cursorPosition={cursorPosition}
+                        updateCursorPosition={updateCursorPosition}
+                        updateValue={updateValue}
+                        value={value}
+                        addFiles={addFiles}
+                        sendMessage={handleSendMessage}
+                        setIsFocused={handleFocusChange}
+                    />
+                </View>
+                {isCollapsed &&
+                    <SendAction
+                        testID={sendActionTestID}
+                        disabled={sendActionDisabled}
+                        sendMessage={handleSendMessage}
+                        showScheduledPostOptions={handleShowScheduledPostOptions}
+                        scheduledPostEnabled={scheduledPostsEnabled}
+                    />
+                }
+            </View>
+            <Uploads
+                currentUserId={currentUserId}
+                files={files}
+                uploadFileError={uploadFileError}
+                channelId={channelId}
+                rootId={rootId}
+            />
+            {!isCollapsed &&
+                <View style={canUseGlass ? style.glassActionsContainer : style.actionsContainer}>
+                    <QuickActions
+                        testID={quickActionsTestID}
+                        channelId={channelId}
+                        fileCount={files.length}
+                        addFiles={addFiles}
+                        updateValue={updateValue}
+                        value={value}
+                        postPriority={postPriority}
+                        updatePostPriority={updatePostPriority}
+                        canShowPostPriority={canShowPostPriority}
+                        postBoRConfig={postBoRConfig}
+                        updatePostBoRStatus={updatePostBoRStatus}
+                        focus={focus}
+                        location={location}
+                    />
+                    <SendAction
+                        testID={sendActionTestID}
+                        disabled={sendActionDisabled}
+                        sendMessage={handleSendMessage}
+                        showScheduledPostOptions={handleShowScheduledPostOptions}
+                        scheduledPostEnabled={scheduledPostsEnabled}
+                    />
+                </View>
+            }
+        </ScrollView>
+    );
+
     return (
         <>
             <RewritingIndicator/>
@@ -278,87 +357,14 @@ function DraftInput({
                 style={canUseGlass ? style.glassWrapper : style.inputWrapper}
                 testID={testID}
             >
-                <View style={canUseGlass && style.glassCard}>
-                    {canUseGlass &&
-                    <GlassView style={StyleSheet.absoluteFill}/>
-                    }
-                    <ScrollView
-                        style={style.inputContainer}
-                        contentContainerStyle={canUseGlass ? style.glassContentContainer : style.inputContentContainer}
-                        keyboardShouldPersistTaps={'always'}
-                        scrollEnabled={false}
-                        showsVerticalScrollIndicator={false}
-                        showsHorizontalScrollIndicator={false}
-                        pinchGestureEnabled={false}
-                        overScrollMode={'never'}
-                        disableScrollViewPanResponder={true}
+                {canUseGlass ? (
+                    <GlassView
+                        isInteractive={true}
+                        style={style.glassCard}
                     >
-                        <Header
-                            noMentionsError={noMentionsError}
-                            postPriority={postPriority}
-                            postBoRConfig={postBoRConfig}
-                        />
-                        <View style={isCollapsed && style.collapsedRow}>
-                            <View style={isCollapsed && style.collapsedInput}>
-                                <PostInput
-                                    testID={postInputTestID}
-                                    channelId={channelId}
-                                    maxMessageLength={maxMessageLength}
-                                    rootId={rootId}
-                                    cursorPosition={cursorPosition}
-                                    updateCursorPosition={updateCursorPosition}
-                                    updateValue={updateValue}
-                                    value={value}
-                                    addFiles={addFiles}
-                                    sendMessage={handleSendMessage}
-                                    setIsFocused={handleFocusChange}
-                                />
-                            </View>
-                            {isCollapsed &&
-                            <SendAction
-                                testID={sendActionTestID}
-                                disabled={sendActionDisabled}
-                                sendMessage={handleSendMessage}
-                                showScheduledPostOptions={handleShowScheduledPostOptions}
-                                scheduledPostEnabled={scheduledPostsEnabled}
-                            />
-                            }
-                        </View>
-                        <Uploads
-                            currentUserId={currentUserId}
-                            files={files}
-                            uploadFileError={uploadFileError}
-                            channelId={channelId}
-                            rootId={rootId}
-                        />
-                        {!isCollapsed &&
-                        <View style={canUseGlass ? style.glassActionsContainer : style.actionsContainer}>
-                            <QuickActions
-                                testID={quickActionsTestID}
-                                channelId={channelId}
-                                fileCount={files.length}
-                                addFiles={addFiles}
-                                updateValue={updateValue}
-                                value={value}
-                                postPriority={postPriority}
-                                updatePostPriority={updatePostPriority}
-                                canShowPostPriority={canShowPostPriority}
-                                postBoRConfig={postBoRConfig}
-                                updatePostBoRStatus={updatePostBoRStatus}
-                                focus={focus}
-                                location={location}
-                            />
-                            <SendAction
-                                testID={sendActionTestID}
-                                disabled={sendActionDisabled}
-                                sendMessage={handleSendMessage}
-                                showScheduledPostOptions={handleShowScheduledPostOptions}
-                                scheduledPostEnabled={scheduledPostsEnabled}
-                            />
-                        </View>
-                        }
-                    </ScrollView>
-                </View>
+                        {input}
+                    </GlassView>
+                ) : input}
             </SafeAreaView>
         </>
     );

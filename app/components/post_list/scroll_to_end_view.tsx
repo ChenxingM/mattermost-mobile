@@ -4,7 +4,7 @@
 import {GlassView, isLiquidGlassAvailable} from 'expo-glass-effect';
 import React, {useRef} from 'react';
 import {useIntl} from 'react-intl';
-import {Pressable, StyleSheet, Text, View, type ViewStyle} from 'react-native';
+import {Pressable, Text, View, type ViewStyle} from 'react-native';
 import Animated, {useAnimatedStyle, withTiming} from 'react-native-reanimated';
 
 import CompassIcon from '@components/compass_icon';
@@ -48,7 +48,6 @@ const getStyleFromTheme = makeStyleSheetFromTheme((theme) => {
             ...commonButtonStyle,
             width: 40,
             borderRadius: 20,
-            backgroundColor: changeOpacity(theme.centerChannelColor, 0.08),
             overflow: 'hidden',
         },
         scrollToEndBadge: {
@@ -134,10 +133,7 @@ const ScrollToEndView = ({
     // The plain button is a floating control and gets the system material, the
     // badge keeps the button color that marks it as the thing to act on
     const isGlass = canUseGlass && !isNewMessage;
-    let scrollButtonStyles: ViewStyle = isNewMessage ? styles.scrollToEndBadge : styles.scrollToEndButton;
-    if (isGlass) {
-        scrollButtonStyles = styles.scrollToEndGlass;
-    }
+    const scrollButtonStyles = isNewMessage ? styles.scrollToEndBadge : styles.scrollToEndButton;
 
     return (
         <View
@@ -145,25 +141,36 @@ const ScrollToEndView = ({
             testID={testID}
         >
             <Animated.View style={[isGlass ? glassAnimatedStyle : animatedStyle, styles.buttonStyle]}>
-                <Pressable
-                    onPress={onPress}
-                    style={[scrollButtonStyles, !isGlass && styles.shadow]}
-                >
-                    {isGlass &&
-                    <GlassView
-                        isInteractive={true}
-                        style={StyleSheet.absoluteFill}
-                    />
-                    }
-                    <CompassIcon
-                        size={18}
-                        name='arrow-down'
-                        color={isNewMessage ? theme.buttonColor : changeOpacity(theme.centerChannelColor, isGlass ? 0.8 : 0.56)}
-                    />
-                    {isNewMessage && (
-                        <Text style={styles.newMessagesText}>{message}</Text>
-                    )}
-                </Pressable>
+                {isGlass ? (
+
+                    // The glass reacts to the touch itself
+                    <Pressable onPress={onPress}>
+                        <GlassView
+                            isInteractive={true}
+                            style={styles.scrollToEndGlass}
+                        >
+                            <CompassIcon
+                                size={18}
+                                name='arrow-down'
+                                color={changeOpacity(theme.centerChannelColor, 0.8)}
+                            />
+                        </GlassView>
+                    </Pressable>
+                ) : (
+                    <Pressable
+                        onPress={onPress}
+                        style={[scrollButtonStyles, styles.shadow]}
+                    >
+                        <CompassIcon
+                            size={18}
+                            name='arrow-down'
+                            color={isNewMessage ? theme.buttonColor : changeOpacity(theme.centerChannelColor, 0.56)}
+                        />
+                        {isNewMessage && (
+                            <Text style={styles.newMessagesText}>{message}</Text>
+                        )}
+                    </Pressable>
+                )}
             </Animated.View>
         </View>
     );

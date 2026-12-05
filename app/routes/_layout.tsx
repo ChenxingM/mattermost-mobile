@@ -39,6 +39,14 @@ const loginFlowScreens = new Set<AvailableScreens>([
     Screens.FORGOT_PASSWORD,
 ]);
 
+// UIKit only moves a tab bar into the vertical bar of an iPhone Duo when no
+// navigation controller encloses the tab bar controller. Presenting the
+// authenticated tabs keeps them out of this root stack's navigation controller.
+const authenticatedScreenOptions: NativeStackNavigationOptions = Platform.select({
+    ios: {presentation: 'fullScreenModal', animation: 'none', gestureEnabled: false},
+    default: {},
+});
+
 const styles = StyleSheet.create({
     gestureHandlerRootView: {
         flex: 1,
@@ -202,7 +210,10 @@ export default function RootLayout() {
                             >
                                 <Stack screenOptions={stackScreenOptions}>
                                     <Stack.Screen name='(unauthenticated)'/>
-                                    <Stack.Screen name='(authenticated)'/>
+                                    <Stack.Screen
+                                        name='(authenticated)'
+                                        options={authenticatedScreenOptions}
+                                    />
                                     <Stack.Screen name='index'/>
                                     <Stack.Screen
                                         name='(modals)'

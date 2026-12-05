@@ -4,7 +4,12 @@
 import React from 'react';
 
 import SavedMessages from '@screens/home/saved_messages';
+import TabScene from '@screens/home/tab_bar/scene';
 
 export default function SavedMessagesTab() {
-    return <SavedMessages/>;
+    return (
+        <TabScene>
+            <SavedMessages/>
+        </TabScene>
+    );
 }

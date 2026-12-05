@@ -15,7 +15,7 @@ import {useChannelSwitch} from '@hooks/channel_switch';
 import {useIsTablet} from '@hooks/device';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {useTeamSwitch} from '@hooks/team_switch';
-import {TabBarRailContext} from '@screens/home/tab_bar';
+import {TabBarRailContext} from '@screens/home/tab_bar/rail';
 import {navigateBack} from '@screens/navigation';
 import EphemeralStore from '@store/ephemeral_store';
 import {useCurrentScreen} from '@store/navigation_store';

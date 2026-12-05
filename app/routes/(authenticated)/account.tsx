@@ -4,7 +4,12 @@
 import React from 'react';
 
 import Account from '@screens/home/account';
+import TabScene from '@screens/home/tab_bar/scene';
 
 export default function AccountTab() {
-    return <Account/>;
+    return (
+        <TabScene>
+            <Account/>
+        </TabScene>
+    );
 }

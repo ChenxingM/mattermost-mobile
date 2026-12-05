@@ -12,7 +12,7 @@ import {Screens} from '@constants';
 import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 import {KeyboardStateProvider} from '@context/keyboard_state';
 import {useIsTablet} from '@hooks/device';
-import {TabBarRailContext} from '@screens/home/tab_bar';
+import {TabBarRailContext} from '@screens/home/tab_bar/rail';
 
 import ChannelPostList from './channel_post_list';
 

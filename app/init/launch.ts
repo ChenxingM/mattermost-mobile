@@ -298,7 +298,7 @@ async function determineAuthenticatedRoute(props: LaunchProps): Promise<ExpoRout
     if (nTeams === 0) {
         logInfo('Route app to Teams screen');
         return {
-            route: '/(authenticated)/select_team',
+            route: '/(authenticated)/(home)/select_team',
             params: props,
         };
     }

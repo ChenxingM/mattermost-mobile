@@ -37,8 +37,11 @@ export function getExpoRouterPath(screen: AvailableScreens, props?: any): string
         }
         return `/(unauthenticated)/${screen}`;
     }
-    if (HOME_TAB_SCREENS.has(screen)) {
-        return `/(authenticated)/(home)/${screen}`;
+
+    // The home tab is a stack (channel list and everything pushed over it),
+    // the other tabs are single screens next to it
+    if (HOME_TAB_SCREENS.has(screen) && screen !== Screens.CHANNEL_LIST) {
+        return `/(authenticated)/${screen}`;
     }
 
     if (SCREENS_AS_BOTTOM_SHEET.has(screen)) {
@@ -49,7 +52,7 @@ export function getExpoRouterPath(screen: AvailableScreens, props?: any): string
         return `/(modals)/${screen}`;
     }
 
-    return `/(authenticated)/${screen}`;
+    return `/(authenticated)/(home)/${screen}`;
 }
 
 /**

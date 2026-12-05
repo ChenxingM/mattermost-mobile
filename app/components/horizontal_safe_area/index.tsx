@@ -8,6 +8,9 @@ import {SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets, type Metrics} fro
 type Props = {
     children: React.ReactNode;
 
+    // Style of the inset content, the style prop is the one of the padding around it
+    contentStyle?: StyleProp<ViewStyle>;
+
     // Read the insets of the place this is mounted in (a native modal has its
     // own safe area) instead of the ones of the closest provider above
     local?: boolean;
@@ -26,7 +29,7 @@ const styles = StyleSheet.create({
     },
 });
 
-const HorizontalInsets = ({children, minTopInset = 0, style}: Omit<Props, 'local'>) => {
+const HorizontalInsets = ({children, contentStyle, minTopInset = 0, style}: Omit<Props, 'local'>) => {
     const insets = useSafeAreaInsets();
     const frame = useSafeAreaFrame();
     const top = insets.top === 0 ? minTopInset : 0;
@@ -47,7 +50,7 @@ const HorizontalInsets = ({children, minTopInset = 0, style}: Omit<Props, 'local
         <View style={containerStyle}>
             <SafeAreaProvider
                 initialMetrics={initialMetrics}
-                style={styles.content}
+                style={[styles.content, contentStyle]}
             >
                 {children}
             </SafeAreaProvider>
@@ -59,13 +62,14 @@ const HorizontalInsets = ({children, minTopInset = 0, style}: Omit<Props, 'local
 // status items in a strip on the right of both screens). Screens handle the
 // left and right insets inconsistently, so apply them once here and give
 // everything below a provider that no longer reports them.
-const HorizontalSafeArea = ({children, local, minTopInset, style}: Props) => {
+const HorizontalSafeArea = ({children, contentStyle, local, minTopInset, style}: Props) => {
     if (Platform.OS !== 'ios') {
-        return <View style={style}>{children}</View>;
+        return <View style={[style, contentStyle]}>{children}</View>;
     }
 
     const content = (
         <HorizontalInsets
+            contentStyle={contentStyle}
             minTopInset={minTopInset}
             style={style}
         >

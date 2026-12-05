@@ -1,13 +1,20 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Tabs} from 'expo-router';
-import React from 'react';
+import {Stack} from 'expo-router';
+import React, {type ComponentProps, useMemo} from 'react';
 
 import {Screens} from '@constants';
 import {useTheme} from '@context/theme';
-import TabBar from '@screens/home/tab_bar';
+import TabScene from '@screens/home/tab_bar/scene';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+import {typography} from '@utils/typography';
+
+import type {NativeStackNavigationOptions} from '@react-navigation/native-stack';
+
+export const unstable_settings = {
+    initialRouteName: Screens.CHANNEL_LIST,
+};
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     card: {
@@ -15,71 +22,36 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     },
 }));
 
-export default function TabLayout() {
+const screenLayout: ComponentProps<typeof Stack>['screenLayout'] = ({children}) => (
+    <TabScene>{children}</TabScene>
+);
+
+// The home tab: the channel list and every screen that is pushed over it
+export default function HomeStackLayout() {
     const theme = useTheme();
     const styles = getStyleSheet(theme);
 
+    const stackScreenOptions = useMemo<NativeStackNavigationOptions>(() => ({
+        headerShown: false,
+        animation: 'default',
+        contentStyle: styles.card,
+        headerBackButtonDisplayMode: 'minimal',
+        headerBackButtonMenuEnabled: false,
+        headerTitleStyle: {
+            ...typography('Body', 300, 'SemiBold'),
+        },
+        headerTintColor: theme.sidebarHeaderTextColor,
+    }), [styles, theme.sidebarHeaderTextColor]);
+
     return (
-        <Tabs
-            screenOptions={{
-                headerShown: false,
-                lazy: true,
-                sceneStyle: styles.card,
-            }}
-            backBehavior='none'
-            tabBar={(props) => (
-                <TabBar
-                    {...props}
-                    theme={theme}
-                />
-            )}
+        <Stack
+            screenLayout={screenLayout}
+            screenOptions={stackScreenOptions}
         >
-            <Tabs.Screen
+            <Stack.Screen
                 name={Screens.CHANNEL_LIST}
-                options={{
-                    title: 'Home',
-                    href: '/(authenticated)/(home)',
-                    tabBarButtonTestID: 'tab_bar.home.tab',
-                    freezeOnBlur: false,
-                    animation: 'none',
-                }}
+                options={{animation: 'none'}}
             />
-            <Tabs.Screen
-                name={Screens.SEARCH}
-                options={{
-                    title: 'Search',
-                    href: null,
-                    tabBarButtonTestID: 'tab_bar.search.tab',
-                    freezeOnBlur: true,
-                }}
-            />
-            <Tabs.Screen
-                name={Screens.MENTIONS}
-                options={{
-                    title: 'Mentions',
-                    href: null,
-                    tabBarButtonTestID: 'tab_bar.mentions.tab',
-                    freezeOnBlur: true,
-                }}
-            />
-            <Tabs.Screen
-                name={Screens.SAVED_MESSAGES}
-                options={{
-                    title: 'Saved',
-                    href: null,
-                    tabBarButtonTestID: 'tab_bar.saved_messages.tab',
-                    freezeOnBlur: true,
-                }}
-            />
-            <Tabs.Screen
-                name={Screens.ACCOUNT}
-                options={{
-                    title: 'Account',
-                    href: null,
-                    tabBarButtonTestID: 'tab_bar.account.tab',
-                    freezeOnBlur: true,
-                }}
-            />
-        </Tabs>
+        </Stack>
     );
 }

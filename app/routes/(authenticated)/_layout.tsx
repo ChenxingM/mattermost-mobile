@@ -2,26 +2,22 @@
 // See LICENSE.txt for license information.
 
 import {PortalHost} from '@gorhom/portal';
-import {Stack, Redirect} from 'expo-router';
-import {useId, useMemo} from 'react';
-import {StyleSheet, View} from 'react-native';
+import {Redirect, router} from 'expo-router';
+import {NativeTabs} from 'expo-router/unstable-native-tabs';
+import {useEffect, useId, useMemo, useState} from 'react';
+import {DeviceEventEmitter, View} from 'react-native';
 
 import GlobalClassificationBannerContainer, {GLOBAL_BANNER_PORTAL_HOST} from '@components/global_classification_banner';
-import HorizontalSafeArea from '@components/horizontal_safe_area';
+import {Events, Navigation as NavigationConstants, Screens} from '@constants';
 import {useTheme} from '@context/theme';
 import {withServerDatabase} from '@database/components';
 import {useHasCredentials} from '@hooks/use_has_credentials';
-import TabRail, {TabBarRailContext, useTabBarRail} from '@screens/home/tab_bar/rail';
+import {TabBarRailContext, useTabBarRail} from '@screens/home/tab_bar/rail';
+import {getExpoRouterPath} from '@screens/navigation';
 import {makeStyleSheetFromTheme} from '@utils/theme';
-import {typography} from '@utils/typography';
-
-import type {NativeStackNavigationOptions} from '@react-navigation/native-stack';
-
-// Breathing room for the headers on screens that have no top safe area (iPhone Duo)
-const MIN_TOP_INSET = 10;
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
-    safeAreaView: {
+    container: {
         flex: 1,
         backgroundColor: theme.sidebarBg,
     },
@@ -30,13 +26,42 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     },
 }));
 
-const layoutStyles = StyleSheet.create({
-    flex: {flex: 1},
-});
+const tabPressListeners = {
+    tabPress: () => DeviceEventEmitter.emit(NavigationConstants.TAB_PRESSED),
+};
+
+// The events the rest of the app uses to drive the tabs
+const useTabEvents = () => {
+    const [isHidden, setIsHidden] = useState(false);
+
+    useEffect(() => {
+        const visible = DeviceEventEmitter.addListener(Events.TAB_BAR_VISIBLE, (show: boolean) => {
+            setIsHidden(!show);
+        });
+        const home = DeviceEventEmitter.addListener(NavigationConstants.NAVIGATION_HOME, () => {
+            router.navigate(getExpoRouterPath(Screens.CHANNEL_LIST)!);
+        });
+        const tab = DeviceEventEmitter.addListener(NavigationConstants.NAVIGATE_TO_TAB, ({screen, params = {}}: {screen: string; params?: Record<string, string>}) => {
+            const pathname = getExpoRouterPath(screen as Parameters<typeof getExpoRouterPath>[0]);
+            if (pathname) {
+                router.navigate({pathname, params});
+            }
+        });
+
+        return () => {
+            visible.remove();
+            home.remove();
+            tab.remove();
+        };
+    }, []);
+
+    return isHidden;
+};
 
 function AuthenticatedLayout() {
     const hasCredentials = useHasCredentials();
     const isRail = useTabBarRail();
+    const isTabBarHidden = useTabEvents();
     const theme = useTheme();
     const styles = getStyleSheet(theme);
 
@@ -45,17 +70,7 @@ function AuthenticatedLayout() {
     // name to this instance keeps the outgoing layout from clearing the incoming banner.
     const bannerHostName = `${GLOBAL_BANNER_PORTAL_HOST}-${useId()}`;
 
-    const stackScreenOptions = useMemo<NativeStackNavigationOptions>(() => ({
-        headerShown: false,
-        animation: 'default',
-        contentStyle: styles.card,
-        headerBackButtonDisplayMode: 'minimal',
-        headerBackButtonMenuEnabled: false,
-        headerTitleStyle: {
-            ...typography('Body', 300, 'SemiBold'),
-        },
-        headerTintColor: theme.sidebarHeaderTextColor,
-    }), [styles, theme.sidebarHeaderTextColor]);
+    const contentStyle = useMemo(() => ({backgroundColor: theme.centerChannelBg}), [theme.centerChannelBg]);
 
     if (hasCredentials === null) {
         return null; // Loading
@@ -66,27 +81,69 @@ function AuthenticatedLayout() {
         return <Redirect href='/(unauthenticated)'/>;
     }
 
+    // The tab bar controller is the outermost container of the authenticated
+    // screens, with a stack inside the home tab. This is the structure UIKit
+    // needs to move the tab bar and the navigation bar items into the vertical
+    // bar of an iPhone Duo.
     return (
         <TabBarRailContext.Provider value={isRail}>
-            <View style={layoutStyles.flex}>
-                <HorizontalSafeArea
-                    minTopInset={MIN_TOP_INSET}
-                    style={styles.safeAreaView}
-                >
-                    <GlobalClassificationBannerContainer hostName={bannerHostName}>
-                        <Stack screenOptions={stackScreenOptions}>
-                            <Stack.Screen name='(home)'/>
-                        </Stack>
-                    </GlobalClassificationBannerContainer>
-                    <PortalHost name={bannerHostName}/>
-                </HorizontalSafeArea>
-                {isRail && <TabRail/>}
+            <View style={styles.container}>
+                <GlobalClassificationBannerContainer hostName={bannerHostName}>
+                    <NativeTabs
+                        backBehavior='none'
+                        hidden={isTabBarHidden}
+                        screenListeners={tabPressListeners}
+                        tintColor={theme.buttonBg}
+                    >
+                        <NativeTabs.Trigger
+                            name='(home)'
+                            contentStyle={contentStyle}
+                            unstable_nativeProps={{tabBarItemTestID: 'tab_bar.home.tab'}}
+                        >
+                            <NativeTabs.Trigger.Icon sf={{default: 'house', selected: 'house.fill'}}/>
+                            <NativeTabs.Trigger.Label>{'Home'}</NativeTabs.Trigger.Label>
+                        </NativeTabs.Trigger>
+                        <NativeTabs.Trigger
+                            name={Screens.SEARCH}
+                            contentStyle={contentStyle}
+                            unstable_nativeProps={{tabBarItemTestID: 'tab_bar.search.tab'}}
+                        >
+                            <NativeTabs.Trigger.Icon sf='magnifyingglass'/>
+                            <NativeTabs.Trigger.Label>{'Search'}</NativeTabs.Trigger.Label>
+                        </NativeTabs.Trigger>
+                        <NativeTabs.Trigger
+                            name={Screens.MENTIONS}
+                            contentStyle={contentStyle}
+                            unstable_nativeProps={{tabBarItemTestID: 'tab_bar.mentions.tab'}}
+                        >
+                            <NativeTabs.Trigger.Icon sf='at'/>
+                            <NativeTabs.Trigger.Label>{'Mentions'}</NativeTabs.Trigger.Label>
+                        </NativeTabs.Trigger>
+                        <NativeTabs.Trigger
+                            name={Screens.SAVED_MESSAGES}
+                            contentStyle={contentStyle}
+                            unstable_nativeProps={{tabBarItemTestID: 'tab_bar.saved_messages.tab'}}
+                        >
+                            <NativeTabs.Trigger.Icon sf={{default: 'bookmark', selected: 'bookmark.fill'}}/>
+                            <NativeTabs.Trigger.Label>{'Saved'}</NativeTabs.Trigger.Label>
+                        </NativeTabs.Trigger>
+                        <NativeTabs.Trigger
+                            name={Screens.ACCOUNT}
+                            contentStyle={contentStyle}
+                            unstable_nativeProps={{tabBarItemTestID: 'tab_bar.account.tab'}}
+                        >
+                            <NativeTabs.Trigger.Icon sf={{default: 'person.crop.circle', selected: 'person.crop.circle.fill'}}/>
+                            <NativeTabs.Trigger.Label>{'Account'}</NativeTabs.Trigger.Label>
+                        </NativeTabs.Trigger>
+                    </NativeTabs>
+                </GlobalClassificationBannerContainer>
+                <PortalHost name={bannerHostName}/>
             </View>
         </TabBarRailContext.Provider>
     );
 }
 
 // Apply withServerDatabase HOC to entire layout
-// This wraps the Stack with DatabaseProvider + ServerProvider + ThemeProvider
+// This wraps the tabs with DatabaseProvider + ServerProvider + ThemeProvider
 // When server switches, the entire layout remounts with new database
 export default withServerDatabase(AuthenticatedLayout);

@@ -4,7 +4,12 @@
 import React from 'react';
 
 import Mentions from '@screens/home/recent_mentions';
+import TabScene from '@screens/home/tab_bar/scene';
 
 export default function MentionsTab() {
-    return <Mentions/>;
+    return (
+        <TabScene>
+            <Mentions/>
+        </TabScene>
+    );
 }

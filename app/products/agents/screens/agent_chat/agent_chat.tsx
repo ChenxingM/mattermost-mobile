@@ -30,7 +30,7 @@ import {useIsTablet} from '@hooks/device';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {usePreventDoubleTap} from '@hooks/utils';
 import {TITLE_HEIGHT} from '@screens/bottom_sheet/content';
-import {TabBarRailContext} from '@screens/home/tab_bar';
+import {TabBarRailContext} from '@screens/home/tab_bar/rail';
 import {bottomSheet, dismissBottomSheet, navigateBack} from '@screens/navigation';
 import {getFullErrorMessage} from '@utils/errors';
 import {bottomSheetSnapPoint} from '@utils/helpers';

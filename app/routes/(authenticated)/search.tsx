@@ -4,7 +4,12 @@
 import React from 'react';
 
 import Search from '@screens/home/search';
+import TabScene from '@screens/home/tab_bar/scene';
 
 export default function SearchTab() {
-    return <Search/>;
+    return (
+        <TabScene>
+            <Search/>
+        </TabScene>
+    );
 }

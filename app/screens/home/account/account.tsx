@@ -11,6 +11,7 @@ import {View as ViewConstants, Screens} from '@constants';
 import {useTheme} from '@context/theme';
 import useAndroidHomeTabBackHandler from '@hooks/android_home_tab_back_handler';
 import {useIsTablet} from '@hooks/device';
+import {useMinTopInset} from '@screens/home/tab_bar/rail';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
 import AccountOptions from './components/options';
@@ -56,6 +57,7 @@ const AccountScreen = ({currentUser, enableCustomUserStatuses, showFullName}: Ac
     const [start, setStart] = useState(false);
     const route = useRoute();
     const insets = useSafeAreaInsets();
+    const minTopInset = useMinTopInset();
     const isTablet = useIsTablet();
 
     useAndroidHomeTabBackHandler(Screens.ACCOUNT);
@@ -115,7 +117,7 @@ const AccountScreen = ({currentUser, enableCustomUserStatuses, showFullName}: Ac
             style={styles.flex}
             testID='account.screen'
         >
-            <View style={[{height: insets.top, flexDirection: 'row', backgroundColor: theme.sidebarBg}]}>
+            <View style={[{height: insets.top + minTopInset, flexDirection: 'row', backgroundColor: theme.sidebarBg}]}>
                 <View style={[styles.flex, tabletSidebarStyle]}/>
                 {isTablet && <View style={styles.tabletContainer}/>}
             </View>

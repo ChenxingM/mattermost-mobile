@@ -118,7 +118,8 @@ const serversObserver = async (servers: ServersModel[]) => {
     }
 };
 
-const Home = ({isFocused, theme}: Props) => {
+// The unreads and mentions of every server, also keeps the badge of the app icon up to date
+export const useTotalUnreads = () => {
     const [total, setTotal] = useState<UnreadMessages>({mentions: 0, unread: false});
     const appState = useAppState();
 
@@ -152,6 +153,12 @@ const Home = ({isFocused, theme}: Props) => {
             updateBadge();
         }
     }, [total, appState !== 'active']);
+
+    return total;
+};
+
+const Home = ({isFocused, theme}: Props) => {
+    const total = useTotalUnreads();
 
     let unreadStyle;
     if (total.mentions) {

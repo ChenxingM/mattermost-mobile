@@ -204,7 +204,7 @@ describe('navigation', () => {
             navigateToScreen(Screens.CHANNEL, {channelId: 'abc123'});
 
             expect(router.push).toHaveBeenCalledWith({
-                pathname: '/(authenticated)/channel',
+                pathname: '/(authenticated)/(home)/channel',
                 params: {channelId: '"abc123"'},
             });
         });
@@ -448,7 +448,7 @@ describe('navigation', () => {
 
             await dismissAllRoutesAndPopToScreen(Screens.CHANNEL, {channelId: 'abc'});
 
-            expect(router.dismissTo).toHaveBeenCalledWith('/(authenticated)/channel');
+            expect(router.dismissTo).toHaveBeenCalledWith('/(authenticated)/(home)/channel');
             expect(router.setParams).toHaveBeenCalledWith({channelId: '"abc"'});
         });
 
@@ -459,7 +459,7 @@ describe('navigation', () => {
 
             expect(router.dismissTo).toHaveBeenCalledWith('/(authenticated)/(home)/channel_list');
             expect(router.push).toHaveBeenCalledWith({
-                pathname: '/(authenticated)/channel',
+                pathname: '/(authenticated)/(home)/channel',
                 params: {channelId: '"abc"'},
             });
         });

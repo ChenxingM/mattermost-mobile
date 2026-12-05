@@ -12,6 +12,7 @@ import {makeStyleSheetFromTheme} from '@utils/theme';
 
 import Header from './header';
 import NavigationHeaderLargeTitle from './large';
+import {useIsNativeBar} from './native_bar';
 import NavigationSearch from './search';
 
 import type {NavigationButtonProps} from '@components/navigation_button';
@@ -48,6 +49,9 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         width: '100%',
         zIndex: 10,
     },
+    nativeBar: {
+        backgroundColor: 'transparent',
+    },
 }));
 
 const NavigationHeader = forwardRef<SearchRef, Props>(({
@@ -70,6 +74,8 @@ const NavigationHeader = forwardRef<SearchRef, Props>(({
 }: Props, ref) => {
     const theme = useTheme();
     const styles = getStyleSheet(theme);
+
+    const isNativeBar = useIsNativeBar();
 
     const {largeHeight, defaultHeight, headerOffset} = useHeaderHeight();
 
@@ -96,7 +102,10 @@ const NavigationHeader = forwardRef<SearchRef, Props>(({
     }, [lockValue, headerOffset]);
 
     return (
-        <Animated.View style={[styles.container, containerHeight]}>
+        <Animated.View
+            pointerEvents='box-none'
+            style={[styles.container, isNativeBar && styles.nativeBar, containerHeight]}
+        >
             <Header
                 defaultHeight={defaultHeight}
                 hasSearch={hasSearch}

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {GlassView, isLiquidGlassAvailable} from 'expo-glass-effect';
+import {isLiquidGlassAvailable} from 'expo-glass-effect';
 import React, {useCallback, useMemo, useRef, useState} from 'react';
 import {View} from 'react-native';
 import Tooltip from 'react-native-walkthrough-tooltip';
@@ -17,6 +17,7 @@ import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
 import SendIcon from './send_icon';
 
+// The composer is a sheet of glass there, the button is drawn on it
 const canUseGlass = isLiquidGlassAvailable();
 const GLASS_SEND_COLOR = '#a2c650';
 
@@ -46,21 +47,12 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
             alignItems: 'center',
             justifyContent: 'center',
         },
-        glass: {
-            bottom: 0,
-            left: 0,
-            position: 'absolute',
-            right: 0,
-            top: 0,
-        },
         glassButton: {
             alignItems: 'center',
             backgroundColor: changeOpacity(theme.centerChannelColor, 0.08),
             borderRadius: 20,
             height: 40,
             justifyContent: 'center',
-            marginBottom: 4,
-            overflow: 'hidden',
             width: 40,
         },
         scheduledPostTooltipStyle: {
@@ -118,7 +110,7 @@ const SendButton: React.FC<Props> = ({
         <TouchableWithFeedback
             testID={sendButtonTestID}
             onPress={sendMessageWithDoubleTapPrevention}
-            style={style.sendButtonContainer}
+            style={canUseGlass ? undefined : style.sendButtonContainer}
             type={'opacity'}
             disabled={disabled}
             onLongPress={scheduledPostEnabled ? showScheduledPostOptions : undefined}
@@ -132,11 +124,6 @@ const SendButton: React.FC<Props> = ({
             >
                 {canUseGlass ? (
                     <View style={style.glassButton}>
-                        <GlassView
-                            glassEffectStyle='regular'
-                            isInteractive={true}
-                            style={style.glass}
-                        />
                         <SendIcon
                             color={disabled ? changeOpacity(theme.centerChannelColor, 0.32) : GLASS_SEND_COLOR}
                             size={24}

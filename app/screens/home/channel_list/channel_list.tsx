@@ -14,6 +14,7 @@ import {refetchCurrentUser} from '@actions/remote/user';
 import FloatingCallContainer from '@calls/components/floating_call_container';
 import AnnouncementBanner from '@components/announcement_banner';
 import ConnectionBanner from '@components/connection_banner';
+import {useIsNativeBar} from '@components/navigation_header/native_bar';
 import TeamSidebar from '@components/team_sidebar';
 import {Screens} from '@constants';
 import {HOME_TAB_SCREENS} from '@constants/screens';
@@ -22,6 +23,7 @@ import {useTheme} from '@context/theme';
 import {useIsTablet} from '@hooks/device';
 import useDidUpdate from '@hooks/did_update';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
+import {useMinTopInset} from '@screens/home/tab_bar/rail';
 import {navigateToScreen} from '@screens/navigation';
 import {NavigationStore, useCurrentScreen} from '@store/navigation_store';
 import {isMainActivity} from '@utils/helpers';
@@ -48,6 +50,8 @@ type ChannelProps = {
     hasCurrentUser: boolean;
     showIncomingCalls: boolean;
 };
+
+const fadeIn = FadeIn.duration(350);
 
 const styles = StyleSheet.create({
     content: {
@@ -133,9 +137,14 @@ const ChannelListScreen = (props: ChannelProps) => {
         };
     }, [isFocused, isTabScreen, params]);
 
+    const minTopInset = useMinTopInset();
+
+    // The system material of the controls over the channel is not drawn in a
+    // view that was mounted while it was not fully opaque
+    const isNativeBar = useIsNativeBar();
     const top = useAnimatedStyle(() => {
-        return {height: insets.top, backgroundColor: theme.sidebarBg};
-    }, [theme, insets.top]);
+        return {height: insets.top + minTopInset, backgroundColor: theme.sidebarBg};
+    }, [theme, insets.top, minTopInset]);
 
     useEffect(() => {
         if (props.currentTeamId) {
@@ -194,7 +203,7 @@ const ChannelListScreen = (props: ChannelProps) => {
 
     return (
         <Animated.View
-            entering={FadeIn.duration(350)}
+            entering={isNativeBar ? undefined : fadeIn}
             style={styles.flex}
             testID='channel_list.screen'
         >

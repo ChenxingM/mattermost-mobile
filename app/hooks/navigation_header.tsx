@@ -7,6 +7,7 @@ import {Platform, View} from 'react-native';
 
 import NavigationButton from '@components/navigation_button';
 import Header from '@components/navigation_header/header';
+import {useNativeAppHeader} from '@components/navigation_header/native_bar';
 import {useTheme} from '@context/theme';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {navigateBack} from '@screens/navigation';
@@ -58,8 +59,14 @@ export function useAppNavigationHeader(title: string, hasSearch = false, heightO
     const navigation = useNavigation();
     const theme = useTheme();
     const defaultHeight = useDefaultHeaderHeight();
+    const isNativeBar = useNativeAppHeader({title, hasSearch, heightOffset, isLargeTitle, titleTestID});
 
     useLayoutEffect(() => {
+        if (isNativeBar) {
+            navigation.setOptions({presentation: 'card'});
+            return;
+        }
+
         navigation.setOptions({
             headerShown: true,
             presentation: 'card',
@@ -82,7 +89,7 @@ export function useAppNavigationHeader(title: string, hasSearch = false, heightO
                 );
             },
         });
-    }, [navigation, defaultHeight, hasSearch, heightOffset, isLargeTitle, theme, title, titleTestID]);
+    }, [navigation, defaultHeight, hasSearch, heightOffset, isLargeTitle, isNativeBar, theme, title, titleTestID]);
 }
 
 /**

@@ -9,6 +9,8 @@ import {type Edge, SafeAreaView} from 'react-native-safe-area-context';
 
 import {storeLastViewedThreadIdAndServer, removeLastViewedThreadIdAndServer} from '@actions/app/global';
 import FloatingCallContainer from '@calls/components/floating_call_container';
+import {WithoutBottomInset} from '@components/horizontal_safe_area';
+import {useIsNativeBar} from '@components/navigation_header/native_bar';
 import RoundedHeaderContext from '@components/rounded_header_context';
 import {Screens} from '@constants';
 import useAndroidHardwareBackHandler from '@hooks/android_back_handler';
@@ -37,6 +39,7 @@ const styles = StyleSheet.create({
 });
 
 const safeAreaViewEdges: Edge[] = ['left', 'right', 'bottom'];
+const edgeToEdgeEdges: Edge[] = ['left', 'right'];
 
 const Thread = ({
     isCRTEnabled,
@@ -51,6 +54,9 @@ const Thread = ({
     const [containerHeight, setContainerHeight] = useState(0);
     const navigation = useNavigation();
     const isVisible = useIsFocused();
+
+    // The posts go down to the edge of the screen, under the composer
+    const isNativeBar = useIsNativeBar();
 
     useAndroidHardwareBackHandler(Screens.THREAD, navigation.goBack);
 
@@ -104,20 +110,22 @@ const Thread = ({
     return (
         <SafeAreaView
             style={styles.flex}
-            edges={safeAreaViewEdges}
+            edges={isNativeBar ? edgeToEdgeEdges : safeAreaViewEdges}
             testID='thread.screen'
             onLayout={onLayout}
         >
             <RoundedHeaderContext/>
             {Boolean(rootPost) && (
-                <ThreadContent
-                    rootId={rootId}
-                    rootPost={rootPost!}
-                    scheduledPostCount={scheduledPostCount}
-                    containerHeight={containerHeight}
-                    enabled={isVisible}
-                    includeChannelBanner={includeChannelBanner}
-                />
+                <WithoutBottomInset enabled={isNativeBar}>
+                    <ThreadContent
+                        rootId={rootId}
+                        rootPost={rootPost!}
+                        scheduledPostCount={scheduledPostCount}
+                        containerHeight={containerHeight}
+                        enabled={isVisible}
+                        includeChannelBanner={includeChannelBanner}
+                    />
+                </WithoutBottomInset>
             )}
             {showFloatingCallContainer &&
             <FloatingCallContainer

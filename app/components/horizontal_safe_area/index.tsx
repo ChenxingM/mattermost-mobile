@@ -3,7 +3,7 @@
 
 import React, {useMemo} from 'react';
 import {Platform, StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
-import {SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets, type Metrics} from 'react-native-safe-area-context';
+import {SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets, type Metrics} from 'react-native-safe-area-context';
 
 type Props = {
     children: React.ReactNode;
@@ -55,6 +55,23 @@ const HorizontalInsets = ({children, contentStyle, minTopInset = 0, style}: Omit
                 {children}
             </SafeAreaProvider>
         </View>
+    );
+};
+
+// For content that is laid out down to the edge of the screen, with its own
+// controls floating over it: everything below stops accounting for the bottom
+// safe area
+export const WithoutBottomInset = ({children, enabled}: {children: React.ReactNode; enabled: boolean}) => {
+    const insets = useSafeAreaInsets();
+    const value = useMemo(() => ({...insets, bottom: 0}), [insets]);
+    if (!enabled) {
+        return children;
+    }
+
+    return (
+        <SafeAreaInsetsContext.Provider value={value}>
+            {children}
+        </SafeAreaInsetsContext.Provider>
     );
 };
 

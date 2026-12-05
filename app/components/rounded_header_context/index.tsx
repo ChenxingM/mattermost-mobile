@@ -4,6 +4,7 @@
 import React from 'react';
 import {View} from 'react-native';
 
+import {useIsNativeBar} from '@components/navigation_header/native_bar';
 import {useTheme} from '@context/theme';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 
@@ -25,6 +26,12 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
 const RoundedHeaderContext = () => {
     const theme = useTheme();
     const styles = getStyleSheet(theme);
+
+    // There is no header bar to round the content under, only a floating title
+    const isNativeBar = useIsNativeBar();
+    if (isNativeBar) {
+        return null;
+    }
 
     return (
         <View style={styles.container}>

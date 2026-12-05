@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {createContext, useEffect, useState} from 'react';
+import {createContext, useContext, useEffect, useState} from 'react';
 import {Platform} from 'react-native';
 import {useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -12,6 +12,15 @@ import {useIsTablet} from '@hooks/device';
 export const TabBarRailContext = createContext(false);
 
 const RAIL_SETTLE_DELAY = 500;
+const MIN_TOP_INSET = 10;
+
+// With the status items on the side there is no top safe area at all, the
+// headers still keep some room from the edge of the screen
+export const useMinTopInset = () => {
+    const isRail = useContext(TabBarRailContext);
+    const insets = useSafeAreaInsets();
+    return isRail && insets.top === 0 ? MIN_TOP_INSET : 0;
+};
 
 // Some devices keep the status items in a strip on the right of the screen
 // (the iPhone Duo, on both of its screens) and the system moves the tab bar and

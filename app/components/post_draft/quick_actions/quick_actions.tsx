@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {isLiquidGlassAvailable} from 'expo-glass-effect';
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
 
@@ -47,7 +48,9 @@ const style = StyleSheet.create({
         display: 'flex',
         flexDirection: 'row',
         height: QUICK_ACTIONS_HEIGHT,
-        marginLeft: 8,
+
+        // As a sheet of glass the composer has its own padding
+        marginLeft: isLiquidGlassAvailable() ? 0 : 8,
     },
 });
 

@@ -1,9 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {GlassView, isLiquidGlassAvailable} from 'expo-glass-effect';
 import React, {useRef} from 'react';
 import {useIntl} from 'react-intl';
-import {Pressable, Text, View, type ViewStyle} from 'react-native';
+import {Pressable, StyleSheet, Text, View, type ViewStyle} from 'react-native';
 import Animated, {useAnimatedStyle, withTiming} from 'react-native-reanimated';
 
 import CompassIcon from '@components/compass_icon';
@@ -12,6 +13,8 @@ import {useKeyboardState} from '@context/keyboard_state';
 import {useTheme} from '@context/theme';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
+
+const canUseGlass = isLiquidGlassAvailable();
 
 const getStyleFromTheme = makeStyleSheetFromTheme((theme) => {
     const commonButtonStyle: ViewStyle = {
@@ -40,6 +43,13 @@ const getStyleFromTheme = makeStyleSheetFromTheme((theme) => {
             backgroundColor: theme.centerChannelBg,
             borderColor: changeOpacity(theme.centerChannelColor, 0.16),
             borderWidth: 1,
+        },
+        scrollToEndGlass: {
+            ...commonButtonStyle,
+            width: 40,
+            borderRadius: 20,
+            backgroundColor: changeOpacity(theme.centerChannelColor, 0.08),
+            overflow: 'hidden',
         },
         scrollToEndBadge: {
             ...commonButtonStyle,
@@ -105,22 +115,50 @@ const ScrollToEndView = ({
         [showScrollToEndBtn, isNewMessage],
     );
 
-    const scrollButtonStyles = isNewMessage ? styles.scrollToEndBadge : styles.scrollToEndButton;
+    // The system material is not drawn inside a view that is not fully opaque,
+    // so the glass button is scaled in and out instead of faded
+    const glassAnimatedStyle = useAnimatedStyle(
+        () => {
+            const activeHeight = Math.max(stateContext.postInputTranslateY.value, stateContext.inputAccessoryHeight.value);
+
+            return {
+                transform: [
+                    {translateY: -stateContext.postInputContainerHeight.value - activeHeight - SCROLL_TO_END_BOTTOM_OFFSET},
+                    {scale: withTiming(showScrollToEndBtn ? 1 : 0)},
+                ],
+            };
+        },
+        [showScrollToEndBtn],
+    );
+
+    // The plain button is a floating control and gets the system material, the
+    // badge keeps the button color that marks it as the thing to act on
+    const isGlass = canUseGlass && !isNewMessage;
+    let scrollButtonStyles: ViewStyle = isNewMessage ? styles.scrollToEndBadge : styles.scrollToEndButton;
+    if (isGlass) {
+        scrollButtonStyles = styles.scrollToEndGlass;
+    }
 
     return (
         <View
             ref={guidingViewRef}
             testID={testID}
         >
-            <Animated.View style={[animatedStyle, styles.buttonStyle]}>
+            <Animated.View style={[isGlass ? glassAnimatedStyle : animatedStyle, styles.buttonStyle]}>
                 <Pressable
                     onPress={onPress}
-                    style={[scrollButtonStyles, styles.shadow]}
+                    style={[scrollButtonStyles, !isGlass && styles.shadow]}
                 >
+                    {isGlass &&
+                    <GlassView
+                        isInteractive={true}
+                        style={StyleSheet.absoluteFill}
+                    />
+                    }
                     <CompassIcon
                         size={18}
                         name='arrow-down'
-                        color={isNewMessage ? theme.buttonColor : changeOpacity(theme.centerChannelColor, 0.56)}
+                        color={isNewMessage ? theme.buttonColor : changeOpacity(theme.centerChannelColor, isGlass ? 0.8 : 0.56)}
                     />
                     {isNewMessage && (
                         <Text style={styles.newMessagesText}>{message}</Text>

@@ -75,6 +75,12 @@ jest.mock('expo-file-system', () => {
     };
 });
 
+// The system material is only there on the latest iOS, the tests cover the layout every platform has
+jest.mock('expo-glass-effect', () => ({
+    GlassView: 'GlassView',
+    isLiquidGlassAvailable: () => false,
+}));
+
 jest.mock('expo-web-browser', () => ({
     openAuthSessionAsync: jest.fn().mockResolvedValue(({
         type: 'success',

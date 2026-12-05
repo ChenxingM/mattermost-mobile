@@ -2,9 +2,10 @@
 // See LICENSE.txt for license information.
 
 import {PortalHost} from '@gorhom/portal';
-import {Redirect, router} from 'expo-router';
+import {Redirect, router, useSegments} from 'expo-router';
 import {NativeTabs} from 'expo-router/unstable-native-tabs';
 import {useEffect, useId, useMemo, useState} from 'react';
+import {defineMessages, useIntl} from 'react-intl';
 import {DeviceEventEmitter, View} from 'react-native';
 
 import GlobalClassificationBannerContainer, {GLOBAL_BANNER_PORTAL_HOST} from '@components/global_classification_banner';
@@ -12,6 +13,7 @@ import {Events, Navigation as NavigationConstants, Screens} from '@constants';
 import {useTheme} from '@context/theme';
 import {withServerDatabase} from '@database/components';
 import {useHasCredentials} from '@hooks/use_has_credentials';
+import {useTotalUnreads} from '@screens/home/tab_bar/home';
 import {TabBarRailContext, useTabBarRail} from '@screens/home/tab_bar/rail';
 import {getExpoRouterPath} from '@screens/navigation';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
@@ -25,6 +27,16 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         backgroundColor: theme.centerChannelBg,
     },
 }));
+
+const HOME_GROUP = '(home)';
+
+const messages = defineMessages({
+    home: {id: 'tab_bar.home.label', defaultMessage: 'Home'},
+    search: {id: 'screen.search.title', defaultMessage: 'Search'},
+    mentions: {id: 'screen.mentions.title', defaultMessage: 'Recent Mentions'},
+    saved: {id: 'screen.saved_messages.title', defaultMessage: 'Saved Messages'},
+    account: {id: 'account.your_profile', defaultMessage: 'Your Profile'},
+});
 
 const tabPressListeners = {
     tabPress: () => DeviceEventEmitter.emit(NavigationConstants.TAB_PRESSED),
@@ -63,7 +75,19 @@ function AuthenticatedLayout() {
     const isRail = useTabBarRail();
     const isTabBarHidden = useTabEvents();
     const theme = useTheme();
+    const intl = useIntl();
     const styles = getStyleSheet(theme);
+
+    // Same as the badge of the home tab the app used to draw: the mentions, or
+    // a dot for unreads, while another tab is selected
+    const total = useTotalUnreads();
+    const segments: string[] = useSegments();
+    const isHomeSelected = segments.includes(HOME_GROUP);
+    const showHomeBadge = !isHomeSelected && (total.mentions > 0 || total.unread);
+
+    // A bar at the bottom would cover the screens pushed over the channel list
+    const lastSegment = segments[segments.length - 1];
+    const isPushed = isHomeSelected && lastSegment !== HOME_GROUP && lastSegment !== Screens.CHANNEL_LIST;
 
     // Two authenticated layouts can be mounted at once during a route transition, and
     // unmounting a PortalHost drops every portal registered under its name. Scoping the
@@ -97,18 +121,23 @@ function AuthenticatedLayout() {
                 <GlobalClassificationBannerContainer hostName={bannerHostName}>
                     <NativeTabs
                         backBehavior='none'
-                        hidden={isTabBarHidden}
+                        badgeBackgroundColor={theme.buttonBg}
+                        badgeTextColor={theme.buttonColor}
+                        hidden={isTabBarHidden || (isPushed && !isRail)}
                         screenListeners={tabPressListeners}
                         iconColor={iconColor}
                         tintColor={theme.buttonBg}
                     >
                         <NativeTabs.Trigger
-                            name='(home)'
+                            name={HOME_GROUP}
                             contentStyle={contentStyle}
                             unstable_nativeProps={{tabBarItemTestID: 'tab_bar.home.tab'}}
                         >
                             <NativeTabs.Trigger.Icon xcasset={{default: 'TabHome', selected: 'TabHomeSelected'}}/>
-                            <NativeTabs.Trigger.Label>{'Home'}</NativeTabs.Trigger.Label>
+                            <NativeTabs.Trigger.Label>{intl.formatMessage(messages.home)}</NativeTabs.Trigger.Label>
+                            <NativeTabs.Trigger.Badge hidden={!showHomeBadge}>
+                                {total.mentions > 0 ? String(total.mentions) : undefined}
+                            </NativeTabs.Trigger.Badge>
                         </NativeTabs.Trigger>
                         <NativeTabs.Trigger
                             name={Screens.SEARCH}
@@ -116,7 +145,7 @@ function AuthenticatedLayout() {
                             unstable_nativeProps={{tabBarItemTestID: 'tab_bar.search.tab'}}
                         >
                             <NativeTabs.Trigger.Icon xcasset={{default: 'TabSearch', selected: 'TabSearchSelected'}}/>
-                            <NativeTabs.Trigger.Label>{'Search'}</NativeTabs.Trigger.Label>
+                            <NativeTabs.Trigger.Label>{intl.formatMessage(messages.search)}</NativeTabs.Trigger.Label>
                         </NativeTabs.Trigger>
                         <NativeTabs.Trigger
                             name={Screens.MENTIONS}
@@ -124,7 +153,7 @@ function AuthenticatedLayout() {
                             unstable_nativeProps={{tabBarItemTestID: 'tab_bar.mentions.tab'}}
                         >
                             <NativeTabs.Trigger.Icon xcasset={{default: 'TabMentions', selected: 'TabMentionsSelected'}}/>
-                            <NativeTabs.Trigger.Label>{'Mentions'}</NativeTabs.Trigger.Label>
+                            <NativeTabs.Trigger.Label>{intl.formatMessage(messages.mentions)}</NativeTabs.Trigger.Label>
                         </NativeTabs.Trigger>
                         <NativeTabs.Trigger
                             name={Screens.SAVED_MESSAGES}
@@ -132,7 +161,7 @@ function AuthenticatedLayout() {
                             unstable_nativeProps={{tabBarItemTestID: 'tab_bar.saved_messages.tab'}}
                         >
                             <NativeTabs.Trigger.Icon xcasset={{default: 'TabSaved', selected: 'TabSavedSelected'}}/>
-                            <NativeTabs.Trigger.Label>{'Saved'}</NativeTabs.Trigger.Label>
+                            <NativeTabs.Trigger.Label>{intl.formatMessage(messages.saved)}</NativeTabs.Trigger.Label>
                         </NativeTabs.Trigger>
                         <NativeTabs.Trigger
                             name={Screens.ACCOUNT}
@@ -140,7 +169,7 @@ function AuthenticatedLayout() {
                             unstable_nativeProps={{tabBarItemTestID: 'tab_bar.account.tab'}}
                         >
                             <NativeTabs.Trigger.Icon sf={{default: 'person.crop.circle', selected: 'person.crop.circle.fill'}}/>
-                            <NativeTabs.Trigger.Label>{'Account'}</NativeTabs.Trigger.Label>
+                            <NativeTabs.Trigger.Label>{intl.formatMessage(messages.account)}</NativeTabs.Trigger.Label>
                         </NativeTabs.Trigger>
                     </NativeTabs>
                 </GlobalClassificationBannerContainer>

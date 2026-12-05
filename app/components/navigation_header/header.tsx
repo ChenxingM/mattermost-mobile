@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {GlassView} from 'expo-glass-effect';
 import React, {useMemo} from 'react';
-import {Platform, Pressable, Text, View} from 'react-native';
+import {Platform, Pressable, StyleSheet, Text, View} from 'react-native';
 import Animated, {useAnimatedStyle, withTiming, type SharedValue} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -11,8 +12,11 @@ import NavigationButton, {type NavigationButtonProps} from '@components/navigati
 import TouchableWithFeedback from '@components/touchable_with_feedback';
 import ViewConstants from '@constants/view';
 import {useIsTablet} from '@hooks/device';
+import {useMinTopInset} from '@screens/home/tab_bar/rail';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
+
+import {toNativeBarItems, useNativeBarItems} from './native_bar';
 
 type Props = {
     defaultHeight: number;
@@ -38,8 +42,23 @@ type Props = {
 }
 
 const hitSlop = {top: 20, bottom: 20, left: 20, right: 20};
+const CAPSULE_HEIGHT = 40;
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
+    capsule: {
+        borderRadius: CAPSULE_HEIGHT / 2,
+        height: CAPSULE_HEIGHT,
+        justifyContent: 'center',
+        overflow: 'hidden',
+        paddingHorizontal: 18,
+    },
+    nativeBarContainer: {
+        backgroundColor: 'transparent',
+    },
+    capsuleSubtitle: {
+        marginBottom: 0,
+        marginTop: 0,
+    },
     centered: {
         alignItems: Platform.select({android: 'flex-start', ios: 'center'}),
     },
@@ -173,15 +192,25 @@ const Header = ({
         };
     }, [heightOffset, isLargeTitle, hasSearch]);
 
+    // The system draws the back button and the buttons, next to the status items
+    const nativeItems = useMemo(() => toNativeBarItems(rightButtons), [rightButtons]);
+    const isNativeBar = useNativeBarItems(nativeItems);
+    const isCapsule = isNativeBar && !isLargeTitle && !hasSearch;
+
+    const minTopInset = useMinTopInset();
     const containerAnimatedStyle = useAnimatedStyle(() => ({
         height: defaultHeight,
-        paddingTop: isTablet ? 0 : insets.top,
-    }), [defaultHeight, isTablet, insets.top]);
+        paddingTop: isTablet ? 0 : insets.top + minTopInset,
+    }), [defaultHeight, isTablet, insets.top, minTopInset]);
 
     const containerStyle = useMemo(() => (
-        [styles.container, containerAnimatedStyle]), [styles, containerAnimatedStyle]);
+        [styles.container, isNativeBar && styles.nativeBarContainer, containerAnimatedStyle]), [styles, isNativeBar, containerAnimatedStyle]);
 
     const additionalTitleStyle = useMemo(() => {
+        if (isNativeBar) {
+            return {paddingHorizontal: rightComponent ? 90 : 16};
+        }
+
         return {
             marginLeft: Platform.select({android: showBackButton && !leftComponent ? 20 : 0}),
             paddingHorizontal: Platform.select({
@@ -189,11 +218,19 @@ const Header = ({
                 android: 8,
             }),
         };
-    }, [leftComponent, showBackButton, rightButtons, rightComponent]);
+    }, [isNativeBar, leftComponent, showBackButton, rightButtons, rightComponent]);
 
     return (
-        <Animated.View style={containerStyle}>
-            {showBackButton &&
+        <Animated.View
+            pointerEvents='box-none'
+            style={containerStyle}
+        >
+            {isNativeBar && Boolean(leftComponent) &&
+            <View style={styles.leftContainer}>
+                {leftComponent}
+            </View>
+            }
+            {showBackButton && !isNativeBar &&
             <Animated.View style={styles.leftContainer}>
                 <TouchableWithFeedback
                     borderlessRipple={true}
@@ -214,13 +251,22 @@ const Header = ({
                 </TouchableWithFeedback>
             </Animated.View>
             }
-            <Animated.View style={[styles.titleContainer, additionalTitleStyle]}>
+            <Animated.View
+                pointerEvents='box-none'
+                style={[styles.titleContainer, additionalTitleStyle]}
+            >
                 <TouchableWithFeedback
                     disabled={!onTitlePress}
                     onPress={onTitlePress}
                     type='opacity'
                 >
-                    <View style={styles.centered}>
+                    <View style={[styles.centered, isCapsule && styles.capsule]}>
+                        {isCapsule &&
+                        <GlassView
+                            isInteractive={true}
+                            style={StyleSheet.absoluteFill}
+                        />
+                        }
                         {!hasSearch &&
                         <View style={styles.titleRow}>
                             <Animated.Text
@@ -239,7 +285,7 @@ const Header = ({
                             <Text
                                 ellipsizeMode='tail'
                                 numberOfLines={1}
-                                style={styles.subtitle}
+                                style={[styles.subtitle, isCapsule && styles.capsuleSubtitle]}
                                 testID='navigation.header.subtitle'
                             >
                                 {subtitle}
@@ -262,9 +308,12 @@ const Header = ({
                 </Pressable>
                 }
             </Animated.View>
-            <Animated.View style={styles.rightContainer}>
+            <Animated.View
+                pointerEvents='box-none'
+                style={styles.rightContainer}
+            >
                 {rightComponent}
-                {Boolean(rightButtons?.length) &&
+                {!isNativeBar && Boolean(rightButtons?.length) &&
                 rightButtons?.map((r) => (
                     <NavigationButton
                         id={r.id}

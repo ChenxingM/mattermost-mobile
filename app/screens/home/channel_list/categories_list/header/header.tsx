@@ -1,22 +1,24 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect} from 'react';
+import React, {useCallback, useEffect, useMemo} from 'react';
 import {useIntl} from 'react-intl';
 import {type Insets, Pressable, type PressableStateCallbackType, type StyleProp, Text, View, type ViewStyle} from 'react-native';
 import Animated, {useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
 
 import {logout} from '@actions/remote/session';
 import CompassIcon from '@components/compass_icon';
+import {useNativeBarItems} from '@components/navigation_header/native_bar';
 import {ITEM_HEIGHT} from '@components/slide_up_panel_item';
 import TouchableWithFeedback from '@components/touchable_with_feedback';
+import {Screens} from '@constants';
 import {PUSH_PROXY_STATUS_NOT_AVAILABLE, PUSH_PROXY_STATUS_VERIFIED} from '@constants/push_proxy';
 import {SNACK_BAR_TYPE} from '@constants/snack_bar';
 import {HOME_PADDING} from '@constants/view';
 import {useServerDisplayName, useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import {usePreventDoubleTap} from '@hooks/utils';
-import {bottomSheet} from '@screens/navigation';
+import {bottomSheet, navigateToScreen} from '@screens/navigation';
 import {bottomSheetSnapPoint} from '@utils/helpers';
 import {alertPushProxyError, alertPushProxyUnknown} from '@utils/push_proxy';
 import {alertServerLogout} from '@utils/server';
@@ -28,6 +30,9 @@ import LoadingUnreads from './loading_unreads';
 import PlusMenu from './plus_menu';
 import {SEPARATOR_HEIGHT} from './plus_menu/separator';
 import TeamMenu from './team_menu';
+
+import type {NativeStackHeaderItem} from '@react-navigation/native-stack';
+import type {AvailableScreens} from '@typings/screens/navigation';
 
 const PLUS_BUTTON_SIZE = 28;
 const CHEVRON_SIZE = 24;
@@ -135,6 +140,12 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
     },
 }));
 
+type PlusMenuAction = {
+    icon: 'globe' | 'plus' | 'person' | 'person.badge.plus';
+    label: string;
+    screen: AvailableScreens;
+};
+
 const hitSlop: Insets = {top: 10, bottom: 30, left: 20, right: 20};
 const teamHitSlop: Insets = {top: 8, bottom: 8, left: 8, right: 8};
 
@@ -197,6 +208,54 @@ const ChannelListHeader = ({
 
         bottomSheet(renderContent, [1, bottomSheetSnapPoint(items, ITEM_HEIGHT) + (separators * SEPARATOR_HEIGHT)]);
     }, [canCreateChannels, canInvitePeople, canJoinChannels]));
+
+    // Where the system draws the bar buttons, the plus button is one of them and opens a menu
+    const plusMenu = useMemo<NativeStackHeaderItem[]>(() => {
+        if (!displayName) {
+            return [];
+        }
+
+        const items: Array<PlusMenuAction | false> = [
+            canJoinChannels && {
+                icon: 'globe',
+                label: intl.formatMessage({id: 'plus_menu.browse_channels.title', defaultMessage: 'Browse Channels'}),
+                screen: Screens.BROWSE_CHANNELS,
+            },
+            canCreateChannels && {
+                icon: 'plus',
+                label: intl.formatMessage({id: 'plus_menu.create_new_channel.title', defaultMessage: 'Create New Channel'}),
+                screen: Screens.CREATE_OR_EDIT_CHANNEL,
+            },
+            {
+                icon: 'person',
+                label: intl.formatMessage({id: 'plus_menu.open_direct_message.title', defaultMessage: 'Open a Direct Message'}),
+                screen: Screens.CREATE_DIRECT_MESSAGE,
+            },
+            canInvitePeople && {
+                icon: 'person.badge.plus',
+                label: intl.formatMessage({id: 'plus_menu.invite_people_to_team.title', defaultMessage: 'Invite people to the team'}),
+                screen: Screens.INVITE,
+            },
+        ];
+
+        return [{
+            type: 'menu',
+            icon: {type: 'sfSymbol', name: 'plus'},
+            label: intl.formatMessage({id: 'channel_list_header.plus.label', defaultMessage: 'New'}),
+            menu: {
+                items: items.filter((i) => i !== false).map((i) => ({
+                    type: 'action',
+                    icon: {type: 'sfSymbol', name: i.icon},
+                    label: i.label,
+                    state: 'off',
+                    onPress: () => {
+                        navigateToScreen(i.screen);
+                    },
+                })),
+            },
+        }];
+    }, [canCreateChannels, canInvitePeople, canJoinChannels, displayName, intl]);
+    const isNativeBar = useNativeBarItems(plusMenu);
 
     const onTeamPress = usePreventDoubleTap(useCallback(() => {
         const rowCount = (canJoinOtherTeams ? 1 : 0) + (hasMoreThanOneTeam ? 1 : 0);
@@ -317,6 +376,7 @@ const ChannelListHeader = ({
                             />
                         </Pressable>
                     )}
+                    {!isNativeBar &&
                     <TouchableWithFeedback
                         hitSlop={hitSlop}
                         onPress={onPress}
@@ -329,6 +389,7 @@ const ChannelListHeader = ({
                             name={'plus'}
                         />
                     </TouchableWithFeedback>
+                    }
                 </View>
             </View>
         );

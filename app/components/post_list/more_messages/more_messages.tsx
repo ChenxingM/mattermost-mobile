@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {ActivityIndicator, DeviceEventEmitter, View, type ViewToken} from 'react-native';
 import Animated, {interpolate, useAnimatedStyle, useSharedValue, withSpring} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import {resetMessageCount} from '@actions/local/channel';
 import {useCallsAdjustment} from '@calls/hooks';
 import CompassIcon from '@components/compass_icon';
 import FormattedText from '@components/formatted_text';
+import {HeaderInsetContext} from '@components/navigation_header/native_bar';
 import TouchableWithFeedback from '@components/touchable_with_feedback';
 import {Events} from '@constants';
 import {useServerUrl} from '@context/server';
@@ -129,7 +130,11 @@ const MoreMessages = ({
     const callsAdjustment = useCallsAdjustment(serverUrl, channelId);
 
     // The final top:
-    const adjustedTop = (isTablet ? 0 : insets.top) + callsAdjustment;
+    const headerInset = useContext(HeaderInsetContext);
+    const adjustedTop = (isTablet ? 0 : insets.top) + callsAdjustment + headerInset;
+
+    // Nothing covers the top of the list when the header floats over it
+    const hiddenTop = HIDDEN_TOP - headerInset;
 
     const BARS_FACTOR = Math.abs((1) / (HIDDEN_TOP - SHOWN_TOP));
 
@@ -144,15 +149,15 @@ const MoreMessages = ({
                     MAX_INPUT,
                 ],
                 [
-                    HIDDEN_TOP,
-                    HIDDEN_TOP,
+                    hiddenTop,
+                    hiddenTop,
                     adjustedTop,
                     adjustedTop,
                 ],
                 'clamp',
             ), {mass: 1, stiffness: 100, damping: 14}),
         }],
-    }), [adjustedTop]);
+    }), [adjustedTop, hiddenTop]);
 
     // Due to the implementation differences "unreadCount" gets updated for a channel on reset but not for a thread.
     // So we maintain a localUnreadCount to hide the indicator when the count is reset.

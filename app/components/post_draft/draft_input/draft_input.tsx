@@ -1,9 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useMemo} from 'react';
+import {GlassView, isLiquidGlassAvailable} from 'expo-glass-effect';
+import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {type LayoutChangeEvent, Platform, ScrollView, View} from 'react-native';
+import {type LayoutChangeEvent, Platform, ScrollView, StyleSheet, View} from 'react-native';
 import {useAnimatedReaction} from 'react-native-reanimated';
 import {type Edge, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {scheduleOnRN} from 'react-native-worklets';
@@ -70,6 +71,8 @@ export type Props = {
 }
 
 const SAFE_AREA_VIEW_EDGES: Edge[] = ['left', 'right'];
+const canUseGlass = isLiquidGlassAvailable();
+const GLASS_RADIUS = 26;
 
 const getStyleSheet = makeStyleSheetFromTheme((theme) => {
     return {
@@ -105,6 +108,38 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
             borderColor: changeOpacity(theme.centerChannelColor, 0.20),
             borderTopLeftRadius: 12,
             borderTopRightRadius: 12,
+        },
+        glassWrapper: {
+            paddingBottom: 10,
+            paddingHorizontal: 8,
+        },
+        glassActionsContainer: {
+            alignItems: 'center',
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+        },
+        glassCard: {
+            alignItems: 'flex-end',
+            borderRadius: GLASS_RADIUS,
+            flexDirection: 'row',
+            justifyContent: 'center',
+            overflow: 'hidden',
+        },
+
+        // The round buttons are 6 from every edge, concentric with the corners
+        glassContentContainer: {
+            alignItems: 'stretch',
+            paddingBottom: 4,
+            paddingHorizontal: 6,
+            paddingTop: 6,
+        },
+        collapsedRow: {
+            alignItems: 'center',
+            flexDirection: 'row',
+            paddingBottom: 2,
+        },
+        collapsedInput: {
+            flex: 1,
         },
         postPriorityLabel: {
             marginLeft: 12,
@@ -152,7 +187,15 @@ function DraftInput({
     const currentScreen = useCurrentScreen();
     const [layoutHeight, setLayoutHeight] = React.useState(0);
     const {bottom} = useSafeAreaInsets();
-    const {inputRef, stateContext, blurAndDismissKeyboard} = useKeyboardState();
+    const {inputRef, stateContext, blurAndDismissKeyboard, showInputAccessoryView} = useKeyboardState();
+
+    // As a sheet of glass the composer is a single line until it is used
+    const [hasFocus, setHasFocus] = useState(false);
+    const handleFocusChange = useCallback((isFocused: boolean) => {
+        setHasFocus(isFocused);
+        setIsFocused(isFocused);
+    }, [setIsFocused]);
+    const isCollapsed = canUseGlass && !hasFocus && !showInputAccessoryView && value.length === 0 && files.length === 0;
 
     const focus = useCallback(() => {
         inputRef.current?.focus();
@@ -232,70 +275,90 @@ function DraftInput({
             <SafeAreaView
                 edges={edges}
                 onLayout={handleLayout}
-                style={style.inputWrapper}
+                style={canUseGlass ? style.glassWrapper : style.inputWrapper}
                 testID={testID}
             >
-                <ScrollView
-                    style={style.inputContainer}
-                    contentContainerStyle={style.inputContentContainer}
-                    keyboardShouldPersistTaps={'always'}
-                    scrollEnabled={false}
-                    showsVerticalScrollIndicator={false}
-                    showsHorizontalScrollIndicator={false}
-                    pinchGestureEnabled={false}
-                    overScrollMode={'never'}
-                    disableScrollViewPanResponder={true}
-                >
-                    <Header
-                        noMentionsError={noMentionsError}
-                        postPriority={postPriority}
-                        postBoRConfig={postBoRConfig}
-                    />
-                    <PostInput
-                        testID={postInputTestID}
-                        channelId={channelId}
-                        maxMessageLength={maxMessageLength}
-                        rootId={rootId}
-                        cursorPosition={cursorPosition}
-                        updateCursorPosition={updateCursorPosition}
-                        updateValue={updateValue}
-                        value={value}
-                        addFiles={addFiles}
-                        sendMessage={handleSendMessage}
-                        setIsFocused={setIsFocused}
-                    />
-                    <Uploads
-                        currentUserId={currentUserId}
-                        files={files}
-                        uploadFileError={uploadFileError}
-                        channelId={channelId}
-                        rootId={rootId}
-                    />
-                    <View style={style.actionsContainer}>
-                        <QuickActions
-                            testID={quickActionsTestID}
-                            channelId={channelId}
-                            fileCount={files.length}
-                            addFiles={addFiles}
-                            updateValue={updateValue}
-                            value={value}
+                <View style={canUseGlass && style.glassCard}>
+                    {canUseGlass &&
+                    <GlassView style={StyleSheet.absoluteFill}/>
+                    }
+                    <ScrollView
+                        style={style.inputContainer}
+                        contentContainerStyle={canUseGlass ? style.glassContentContainer : style.inputContentContainer}
+                        keyboardShouldPersistTaps={'always'}
+                        scrollEnabled={false}
+                        showsVerticalScrollIndicator={false}
+                        showsHorizontalScrollIndicator={false}
+                        pinchGestureEnabled={false}
+                        overScrollMode={'never'}
+                        disableScrollViewPanResponder={true}
+                    >
+                        <Header
+                            noMentionsError={noMentionsError}
                             postPriority={postPriority}
-                            updatePostPriority={updatePostPriority}
-                            canShowPostPriority={canShowPostPriority}
                             postBoRConfig={postBoRConfig}
-                            updatePostBoRStatus={updatePostBoRStatus}
-                            focus={focus}
-                            location={location}
                         />
-                        <SendAction
-                            testID={sendActionTestID}
-                            disabled={sendActionDisabled}
-                            sendMessage={handleSendMessage}
-                            showScheduledPostOptions={handleShowScheduledPostOptions}
-                            scheduledPostEnabled={scheduledPostsEnabled}
+                        <View style={isCollapsed && style.collapsedRow}>
+                            <View style={isCollapsed && style.collapsedInput}>
+                                <PostInput
+                                    testID={postInputTestID}
+                                    channelId={channelId}
+                                    maxMessageLength={maxMessageLength}
+                                    rootId={rootId}
+                                    cursorPosition={cursorPosition}
+                                    updateCursorPosition={updateCursorPosition}
+                                    updateValue={updateValue}
+                                    value={value}
+                                    addFiles={addFiles}
+                                    sendMessage={handleSendMessage}
+                                    setIsFocused={handleFocusChange}
+                                />
+                            </View>
+                            {isCollapsed &&
+                            <SendAction
+                                testID={sendActionTestID}
+                                disabled={sendActionDisabled}
+                                sendMessage={handleSendMessage}
+                                showScheduledPostOptions={handleShowScheduledPostOptions}
+                                scheduledPostEnabled={scheduledPostsEnabled}
+                            />
+                            }
+                        </View>
+                        <Uploads
+                            currentUserId={currentUserId}
+                            files={files}
+                            uploadFileError={uploadFileError}
+                            channelId={channelId}
+                            rootId={rootId}
                         />
-                    </View>
-                </ScrollView>
+                        {!isCollapsed &&
+                        <View style={canUseGlass ? style.glassActionsContainer : style.actionsContainer}>
+                            <QuickActions
+                                testID={quickActionsTestID}
+                                channelId={channelId}
+                                fileCount={files.length}
+                                addFiles={addFiles}
+                                updateValue={updateValue}
+                                value={value}
+                                postPriority={postPriority}
+                                updatePostPriority={updatePostPriority}
+                                canShowPostPriority={canShowPostPriority}
+                                postBoRConfig={postBoRConfig}
+                                updatePostBoRStatus={updatePostBoRStatus}
+                                focus={focus}
+                                location={location}
+                            />
+                            <SendAction
+                                testID={sendActionTestID}
+                                disabled={sendActionDisabled}
+                                sendMessage={handleSendMessage}
+                                showScheduledPostOptions={handleShowScheduledPostOptions}
+                                scheduledPostEnabled={scheduledPostsEnabled}
+                            />
+                        </View>
+                        }
+                    </ScrollView>
+                </View>
             </SafeAreaView>
         </>
     );

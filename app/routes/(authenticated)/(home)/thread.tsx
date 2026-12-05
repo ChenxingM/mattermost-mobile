@@ -6,6 +6,7 @@ import {useCallback, useEffect} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
 import Header from '@components/navigation_header/header';
+import {useNativeAppHeader} from '@components/navigation_header/native_bar';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import {useDefaultHeaderHeight} from '@hooks/header';
@@ -40,7 +41,14 @@ export default function ThreadRoute() {
         navigation.goBack();
     }, [navigation]);
 
+    const isNativeBar = useNativeAppHeader({floating: true, title, subtitle});
+
     useEffect(() => {
+        if (isNativeBar) {
+            navigation.setOptions({presentation: 'card'});
+            return;
+        }
+
         navigation.setOptions({
             headerShown: true,
             presentation: 'card',
@@ -58,7 +66,7 @@ export default function ThreadRoute() {
                 />
             ),
         });
-    }, [navigation, defaultHeight, handleBack, subtitle, theme, title]);
+    }, [navigation, defaultHeight, handleBack, isNativeBar, subtitle, theme, title]);
 
     return (
         <ThreadScreen

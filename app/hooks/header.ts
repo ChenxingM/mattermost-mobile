@@ -8,6 +8,7 @@ import {scheduleOnRN} from 'react-native-worklets';
 
 import ViewConstants from '@constants/view';
 import {useIsTablet} from '@hooks/device';
+import {useMinTopInset} from '@screens/home/tab_bar/rail';
 
 import type {NativeScrollEvent} from 'react-native';
 
@@ -22,12 +23,13 @@ export const MAX_OVERSCROLL = 80;
 export const useDefaultHeaderHeight = () => {
     const insets = useSafeAreaInsets();
     const isTablet = useIsTablet();
+    const minTopInset = useMinTopInset();
 
     let headerHeight = ViewConstants.DEFAULT_HEADER_HEIGHT;
     if (isTablet) {
         headerHeight = ViewConstants.TABLET_HEADER_HEIGHT;
     }
-    return headerHeight + insets.top;
+    return headerHeight + insets.top + minTopInset;
 };
 
 export const useLargeHeaderHeight = () => {

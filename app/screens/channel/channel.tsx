@@ -8,6 +8,8 @@ import {type Edge, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area
 import {storeLastViewedChannelIdAndServer, removeLastViewedChannelIdAndServer} from '@actions/app/global';
 import {fetchPostsForChannel} from '@actions/remote/post';
 import FloatingCallContainer from '@calls/components/floating_call_container';
+import {WithoutBottomInset} from '@components/horizontal_safe_area';
+import {HeaderInsetContext, useIsNativeBar} from '@components/navigation_header/native_bar';
 import {Events, Screens} from '@constants';
 import {useServerUrl} from '@context/server';
 import useAndroidHardwareBackHandler from '@hooks/android_back_handler';
@@ -86,12 +88,14 @@ const Channel = ({
 
     // In the tablet layout the tab bar is below the channel, unless it is on the side
     const tabBarOnSide = useContext(TabBarRailContext);
+    const isFloatingHeader = useIsNativeBar();
     const safeAreaViewEdges: Edge[] = useMemo(() => {
-        if (isTablet && !tabBarOnSide) {
+        // The posts go down to the edge of the screen, under the composer
+        if ((isTablet && !tabBarOnSide) || isFloatingHeader) {
             return ['left', 'right'];
         }
         return ['left', 'right', 'bottom'];
-    }, [isTablet, tabBarOnSide]);
+    }, [isFloatingHeader, isTablet, tabBarOnSide]);
 
     useAndroidHardwareBackHandler(Screens.CHANNEL, navigateBack);
 
@@ -113,7 +117,10 @@ const Channel = ({
         return () => listener.remove();
     }, [serverUrl, channelId]);
 
-    const marginTop = defaultHeight + (isTablet ? 0 : -insets.top);
+    const headerSpace = defaultHeight + (isTablet ? 0 : -insets.top);
+
+    // Without a bar under the header the posts scroll under the title
+    const marginTop = isFloatingHeader ? 0 : headerSpace;
     useEffect(() => {
         // This is done so that the header renders
         // and the screen does not look totally blank
@@ -158,13 +165,17 @@ const Channel = ({
                 shouldRenderChannelBanner={includeChannelBanner}
             />
             {shouldRender && (
-                <ChannelContent
-                    channelId={channelId}
-                    marginTop={marginTop}
-                    scheduledPostCount={scheduledPostCount}
-                    containerHeight={containerHeight}
-                    enabled={isVisible}
-                />
+                <HeaderInsetContext.Provider value={isFloatingHeader ? headerSpace : 0}>
+                    <WithoutBottomInset enabled={isFloatingHeader}>
+                        <ChannelContent
+                            channelId={channelId}
+                            marginTop={marginTop}
+                            scheduledPostCount={scheduledPostCount}
+                            containerHeight={containerHeight}
+                            enabled={isVisible}
+                        />
+                    </WithoutBottomInset>
+                </HeaderInsetContext.Provider>
             )}
             {showFloatingCallContainer && shouldRender &&
             <FloatingCallContainer

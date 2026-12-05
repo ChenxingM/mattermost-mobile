@@ -7,9 +7,6 @@ import HorizontalSafeArea from '@components/horizontal_safe_area';
 import {useTheme} from '@context/theme';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 
-// Breathing room for the headers on screens that have no top safe area (iPhone Duo)
-const MIN_TOP_INSET = 10;
-
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
         backgroundColor: theme.sidebarBg,
@@ -22,19 +19,22 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
 
 type Props = {
     children: React.ReactNode;
+
+    // The strip next to the screen has the color of its header bar, or of its
+    // content when it has no bar
+    hasHeaderBar?: boolean;
 }
 
 // Every screen of the authenticated tabs is inset from the strip that holds the
 // status items and the system bars, and sees no horizontal safe area itself
-const TabScene = ({children}: Props) => {
+const TabScene = ({children, hasHeaderBar = true}: Props) => {
     const theme = useTheme();
     const styles = getStyleSheet(theme);
 
     return (
         <HorizontalSafeArea
             contentStyle={styles.content}
-            minTopInset={MIN_TOP_INSET}
-            style={styles.container}
+            style={[styles.container, !hasHeaderBar && styles.content]}
         >
             {children}
         </HorizontalSafeArea>

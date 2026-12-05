@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {type ReactElement, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {type ReactElement, useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, type ListRenderItemInfo, Platform, type StyleProp, StyleSheet, type ViewStyle, type NativeSyntheticEvent, type NativeScrollEvent, type ViewToken} from 'react-native';
 import {Gesture, GestureDetector} from 'react-native-gesture-handler';
 import {KeyboardState, useAnimatedKeyboard} from 'react-native-keyboard-controller';
@@ -11,6 +11,7 @@ import {scheduleOnRN, scheduleOnUI} from 'react-native-worklets';
 
 import {removePost} from '@actions/local/post';
 import {fetchPostThread, refreshPostsForChannel} from '@actions/remote/post';
+import {HeaderInsetContext} from '@components/navigation_header/native_bar';
 import CombinedUserActivity from '@components/post_list/combined_user_activity';
 import DateSeparator from '@components/post_list/date_separator';
 import NewMessagesLine from '@components/post_list/new_message_line';
@@ -520,9 +521,12 @@ const PostList = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [orderedPosts, highlightedId]);
 
+    // The list is inverted, the bottom of its content is the top of the screen
+    const headerInset = useContext(HeaderInsetContext);
     const contentContainerStyleWithMargin = useMemo(() => ({
         marginTop: location === Screens.PERMALINK ? 0 : postInputContainerHeight,
-    }), [location, postInputContainerHeight]);
+        paddingBottom: headerInset,
+    }), [headerInset, location, postInputContainerHeight]);
 
     const animatedProps = useAnimatedProps(
         () => {

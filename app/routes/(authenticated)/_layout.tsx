@@ -14,7 +14,7 @@ import {withServerDatabase} from '@database/components';
 import {useHasCredentials} from '@hooks/use_has_credentials';
 import {TabBarRailContext, useTabBarRail} from '@screens/home/tab_bar/rail';
 import {getExpoRouterPath} from '@screens/navigation';
-import {makeStyleSheetFromTheme} from '@utils/theme';
+import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
@@ -72,6 +72,12 @@ function AuthenticatedLayout() {
 
     const contentStyle = useMemo(() => ({backgroundColor: theme.centerChannelBg}), [theme.centerChannelBg]);
 
+    // Both colors are needed for the asset catalog icons to be drawn as templates
+    const iconColor = useMemo(() => ({
+        default: changeOpacity(theme.centerChannelColor, 0.72),
+        selected: theme.buttonBg,
+    }), [theme.centerChannelColor, theme.buttonBg]);
+
     if (hasCredentials === null) {
         return null; // Loading
     }
@@ -93,6 +99,7 @@ function AuthenticatedLayout() {
                         backBehavior='none'
                         hidden={isTabBarHidden}
                         screenListeners={tabPressListeners}
+                        iconColor={iconColor}
                         tintColor={theme.buttonBg}
                     >
                         <NativeTabs.Trigger
@@ -100,7 +107,7 @@ function AuthenticatedLayout() {
                             contentStyle={contentStyle}
                             unstable_nativeProps={{tabBarItemTestID: 'tab_bar.home.tab'}}
                         >
-                            <NativeTabs.Trigger.Icon sf={{default: 'house', selected: 'house.fill'}}/>
+                            <NativeTabs.Trigger.Icon xcasset={{default: 'TabHome', selected: 'TabHomeSelected'}}/>
                             <NativeTabs.Trigger.Label>{'Home'}</NativeTabs.Trigger.Label>
                         </NativeTabs.Trigger>
                         <NativeTabs.Trigger
@@ -108,7 +115,7 @@ function AuthenticatedLayout() {
                             contentStyle={contentStyle}
                             unstable_nativeProps={{tabBarItemTestID: 'tab_bar.search.tab'}}
                         >
-                            <NativeTabs.Trigger.Icon sf='magnifyingglass'/>
+                            <NativeTabs.Trigger.Icon xcasset={{default: 'TabSearch', selected: 'TabSearchSelected'}}/>
                             <NativeTabs.Trigger.Label>{'Search'}</NativeTabs.Trigger.Label>
                         </NativeTabs.Trigger>
                         <NativeTabs.Trigger
@@ -116,7 +123,7 @@ function AuthenticatedLayout() {
                             contentStyle={contentStyle}
                             unstable_nativeProps={{tabBarItemTestID: 'tab_bar.mentions.tab'}}
                         >
-                            <NativeTabs.Trigger.Icon sf='at'/>
+                            <NativeTabs.Trigger.Icon xcasset={{default: 'TabMentions', selected: 'TabMentionsSelected'}}/>
                             <NativeTabs.Trigger.Label>{'Mentions'}</NativeTabs.Trigger.Label>
                         </NativeTabs.Trigger>
                         <NativeTabs.Trigger
@@ -124,7 +131,7 @@ function AuthenticatedLayout() {
                             contentStyle={contentStyle}
                             unstable_nativeProps={{tabBarItemTestID: 'tab_bar.saved_messages.tab'}}
                         >
-                            <NativeTabs.Trigger.Icon sf={{default: 'bookmark', selected: 'bookmark.fill'}}/>
+                            <NativeTabs.Trigger.Icon xcasset={{default: 'TabSaved', selected: 'TabSavedSelected'}}/>
                             <NativeTabs.Trigger.Label>{'Saved'}</NativeTabs.Trigger.Label>
                         </NativeTabs.Trigger>
                         <NativeTabs.Trigger

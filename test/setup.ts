@@ -81,6 +81,10 @@ jest.mock('expo-glass-effect', () => ({
     isLiquidGlassAvailable: () => false,
 }));
 
+jest.mock('@react-native-menu/menu', () => ({
+    MenuView: 'MenuView',
+}));
+
 jest.mock('expo-web-browser', () => ({
     openAuthSessionAsync: jest.fn().mockResolvedValue(({
         type: 'success',

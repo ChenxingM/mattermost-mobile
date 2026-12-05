@@ -1,10 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {MenuView, type NativeActionEvent} from '@react-native-menu/menu';
 import {isLiquidGlassAvailable} from 'expo-glass-effect';
-import React, {useCallback, useRef} from 'react';
-import {useIntl} from 'react-intl';
-import {ActionSheetIOS, findNodeHandle, View} from 'react-native';
+import React, {useCallback, useMemo} from 'react';
+import {View} from 'react-native';
 
 import CompassIcon from '@components/compass_icon';
 import TouchableWithFeedback from '@components/touchable_with_feedback';
@@ -17,7 +17,7 @@ import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
 import type {QuickActionAttachmentProps} from '@typings/components/post_draft_quick_action';
 
-// Where the composer is a sheet of glass the options are a menu of the system, next to the button
+// Where the composer is a sheet of glass the options are a menu of the system, on the button
 const usesNativeMenu = isLiquidGlassAvailable();
 
 const getStyleSheet = makeStyleSheetFromTheme((theme) => {
@@ -52,8 +52,6 @@ export default function AttachmentQuickAction({
     testID = '',
 }: QuickActionAttachmentProps) {
     const theme = useTheme();
-    const intl = useIntl();
-    const buttonRef = useRef<View>(null);
     const actions = useAttachmentActions({
         onUploadFiles,
         maxFilesReached,
@@ -67,19 +65,6 @@ export default function AttachmentQuickAction({
     const iconColor = disabled ? changeOpacity(theme.centerChannelColor, 0.16) : changeOpacity(theme.centerChannelColor, 0.64);
 
     const openFileAttachmentOptions = useCallback(async () => {
-        if (usesNativeMenu) {
-            const options = actions.map((action) => action.text);
-            options.push(intl.formatMessage({id: 'mobile.post.cancel', defaultMessage: 'Cancel'}));
-            ActionSheetIOS.showActionSheetWithOptions({
-                anchor: findNodeHandle(buttonRef.current) ?? undefined,
-                cancelButtonIndex: options.length - 1,
-                options,
-            }, (index) => {
-                actions[index]?.onPress();
-            });
-            return;
-        }
-
         await blurAndDismissKeyboard();
 
         openAttachmentOptions({
@@ -91,31 +76,56 @@ export default function AttachmentQuickAction({
             fileCount,
             maxFileCount,
         });
-    }, [actions, intl, blurAndDismissKeyboard, onUploadFiles, maxFilesReached, disabled, showAttachLogs, testID, fileCount, maxFileCount]);
+    }, [blurAndDismissKeyboard, onUploadFiles, maxFilesReached, disabled, showAttachLogs, testID, fileCount, maxFileCount]);
 
     const actionTestID = disabled ? `${testID}.disabled` : testID;
 
-    return (
-        <View
-            collapsable={false}
-            ref={buttonRef}
-            style={style.wrapper}
-        >
-            <TouchableWithFeedback
+    const menuActions = useMemo(() => actions.map((action) => ({
+        id: action.testID,
+        image: action.sfSymbol,
+        title: action.text,
+    })), [actions]);
+
+    const onMenuAction = useCallback(({nativeEvent}: NativeActionEvent) => {
+        actions.find((action) => action.testID === nativeEvent.event)?.onPress();
+    }, [actions]);
+
+    if (usesNativeMenu && !disabled) {
+        // The system opens the menu and gives the feedback of the press
+        return (
+            <MenuView
+                actions={menuActions}
+                onPressAction={onMenuAction}
+                style={style.wrapper}
                 testID={actionTestID}
-                disabled={disabled}
-                onPress={openFileAttachmentOptions}
-                style={style.iconContainer}
-                type={'opacity'}
             >
-                <CompassIcon
-                    name='plus'
-                    size={ICON_SIZE}
-                    color={iconColor}
-                    style={style.icon}
-                />
-            </TouchableWithFeedback>
-        </View>
+                <View style={style.iconContainer}>
+                    <CompassIcon
+                        name='plus'
+                        size={ICON_SIZE}
+                        color={iconColor}
+                        style={style.icon}
+                    />
+                </View>
+            </MenuView>
+        );
+    }
+
+    return (
+        <TouchableWithFeedback
+            testID={actionTestID}
+            disabled={disabled}
+            onPress={openFileAttachmentOptions}
+            style={style.iconContainer}
+            type={'opacity'}
+        >
+            <CompassIcon
+                name='plus'
+                size={ICON_SIZE}
+                color={iconColor}
+                style={style.icon}
+            />
+        </TouchableWithFeedback>
     );
 }
 

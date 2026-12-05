@@ -94,13 +94,7 @@ target 'Mattermost' do
   end
 end
 
-target 'NotificationService' do
-  inherit! :search_paths
-  pod 'TurboLogIOSNative', :git => 'https://github.com/larkox/react-native-turbo-log-ios-native.git', :modular_headers => true
-  pod 'Sentry', '9.12.1'
-  pod 'Gekidou', :path => './Gekidou'
-  pod 'react-native-network-client-session-attributes', :path => '../node_modules/@mattermost/react-native-network-client'
-end
+# MM Duo does not ship the notification service extension, so it takes no pods
 
 target 'MattermostShare' do
   inherit! :search_paths

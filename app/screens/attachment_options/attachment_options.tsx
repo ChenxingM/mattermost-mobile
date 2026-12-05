@@ -33,6 +33,9 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
 type AttachmentAction = {
     icon: CompassIconName;
     onPress: () => void;
+
+    // The icon of the action in a menu of the system
+    sfSymbol: string;
     testID: string;
     text: string;
 };
@@ -186,24 +189,28 @@ export const useAttachmentActions = ({
         {
             icon: 'image-outline',
             onPress: onChooseFromPhotoLibrary,
+            sfSymbol: 'photo.on.rectangle',
             testID: 'file_attachment.photo_library',
             text: intl.formatMessage({id: 'mobile.file_upload.library', defaultMessage: 'Choose from photo library'}),
         },
         {
             icon: 'camera-outline',
             onPress: onTakePhoto,
+            sfSymbol: 'camera',
             testID: 'file_attachment.take_photo',
             text: intl.formatMessage({id: 'mobile.file_upload.camera_photo', defaultMessage: 'Take a photo'}),
         },
         {
             icon: 'video-outline',
             onPress: onTakeVideo,
+            sfSymbol: 'video',
             testID: 'file_attachment.take_video',
             text: intl.formatMessage({id: 'mobile.file_upload.camera_video', defaultMessage: 'Take a video'}),
         },
         {
             icon: 'paperclip',
             onPress: onAttachFile,
+            sfSymbol: 'paperclip',
             testID: 'file_attachment.attach_file',
             text: intl.formatMessage({id: 'mobile.file_upload.browse', defaultMessage: 'Attach a file'}),
         },
@@ -212,6 +219,7 @@ export const useAttachmentActions = ({
         actions.push({
             icon: 'file-text-outline',
             onPress: onAttachLogs,
+            sfSymbol: 'doc.text',
             testID: 'file_attachment.attach_logs',
             text: intl.formatMessage({id: 'mobile.file_upload.attach_logs', defaultMessage: 'Attach app logs'}),
         });

@@ -4,16 +4,22 @@
 import {useNavigation} from 'expo-router';
 import {useCallback, useEffect} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
+import {DeviceEventEmitter, Platform} from 'react-native';
 
 import Header from '@components/navigation_header/header';
 import {useNativeAppHeader} from '@components/navigation_header/native_bar';
+import {Navigation, Screens} from '@constants';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
+import {useIsTablet} from '@hooks/device';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {usePropsFromParams} from '@hooks/props_from_params';
 import ThreadScreen from '@screens/thread';
 
 import type {NativeStackHeaderProps} from '@react-navigation/native-stack';
+
+// The pane is there once the screens pushed over the channel list are gone
+const PANE_DELAY = 500;
 
 const threadMessages = defineMessages({
     thread: {
@@ -40,6 +46,22 @@ export default function ThreadRoute() {
     const handleBack = useCallback(() => {
         navigation.goBack();
     }, [navigation]);
+
+    // Unfolding a foldable iPhone switches to the layout with the channel list
+    // in view, where the thread takes the pane of the channel
+    const isTablet = useIsTablet();
+    useEffect(() => {
+        if (Platform.OS !== 'ios' || Platform.isPad || !isTablet) {
+            return undefined;
+        }
+
+        // Not cancelled when this screen goes away, that is what it waits for
+        navigation.goBack();
+        setTimeout(() => {
+            DeviceEventEmitter.emit(Navigation.NAVIGATION_HOME, Screens.THREAD, {rootId, channelName});
+        }, PANE_DELAY);
+        return undefined;
+    }, [channelName, isTablet, navigation, rootId]);
 
     const isNativeBar = useNativeAppHeader({floating: true, title, subtitle});
 

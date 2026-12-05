@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {DeviceEventEmitter} from 'react-native';
+import {DeviceEventEmitter, Platform} from 'react-native';
 
 import {ActionType, Events, Navigation, Screens} from '@constants';
 import DatabaseManager from '@database/manager';
@@ -109,7 +109,12 @@ export const switchToThread = async (serverUrl: string, rootId: string, isFromNo
         }
 
         await NavigationStore.waitUntilScreenHasLoaded(Screens.CHANNEL_LIST);
-        navigateToScreen(Screens.THREAD, {rootId, channelName: channel.displayName});
+        if (Platform.OS === 'ios' && !Platform.isPad && isTabletDevice) {
+            // An unfolded iPhone keeps the channel list in view, the thread takes the pane of the channel
+            DeviceEventEmitter.emit(Navigation.NAVIGATION_HOME, Screens.THREAD, {rootId, channelName: channel.displayName});
+        } else {
+            navigateToScreen(Screens.THREAD, {rootId, channelName: channel.displayName});
+        }
         DeviceEventEmitter.emit(Events.CLOSE_INPUT_ACCESSORY_VIEW);
 
         return {};

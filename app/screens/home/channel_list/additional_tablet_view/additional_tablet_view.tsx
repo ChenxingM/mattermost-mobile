@@ -13,6 +13,7 @@ import Channel from '@screens/channel';
 import GlobalDraftsAndScheduledPosts from '@screens/global_drafts';
 import GlobalThreads from '@screens/global_threads';
 import {useMinTopInset} from '@screens/home/tab_bar/rail';
+import ThreadPane from '@screens/thread/thread_pane';
 
 import type {AvailableScreens} from '@typings/screens/navigation';
 
@@ -34,6 +35,7 @@ const ComponentsList: Record<string, React.ComponentType<any>> = {
     [Screens.GLOBAL_THREADS]: GlobalThreads,
     [Screens.GLOBAL_DRAFTS]: GlobalDraftsAndScheduledPosts,
     [Screens.PARTICIPANT_PLAYBOOKS]: ParticipantPlaybooks,
+    [Screens.THREAD]: ThreadPane,
 };
 
 const channelScreen: SelectedView = {id: Screens.CHANNEL, Component: Channel};
@@ -47,6 +49,16 @@ const views = new Map([
     [Screens.GLOBAL_DRAFTS, globalDraftsScreen],
     [Screens.PARTICIPANT_PLAYBOOKS, participantsPlaybooksScreen],
 ]);
+
+// A thread goes back to the screen it was opened from
+const nextView = (Component: React.ComponentType<any>, id: string, params?: unknown) => (previous: SelectedView): SelectedView => {
+    if (id !== Screens.THREAD) {
+        return {Component, id, params};
+    }
+
+    const previousScreen = previous.id === Screens.THREAD ? (previous.params as {previousScreen?: string}).previousScreen : previous.id;
+    return {Component, id, params: {...(params as object), previousScreen}};
+};
 
 const styles = StyleSheet.create({
     cover: {
@@ -72,11 +84,7 @@ const AdditionalTabletView = ({onTeam, intialView}: Props) => {
         const listener = DeviceEventEmitter.addListener(Navigation.NAVIGATION_HOME, (id: string, params?: unknown) => {
             const component = ComponentsList[id];
             if (component) {
-                setSelected({
-                    Component: component,
-                    id,
-                    params,
-                });
+                setSelected(nextView(component, id, params));
             }
         });
 
